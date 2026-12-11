@@ -1,0 +1,30 @@
+{
+  "name": "paworkbench-webapp",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "SYNC_DB",
+      "database_name": "pc-arch-lab-db",
+      "database_id": "1a900c36-5feb-43ca-beaa-6434a0a5574e"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  }
+}

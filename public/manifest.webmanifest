@@ -1,0 +1,18 @@
+{
+  "name": "PA Workbench",
+  "short_name": "PA Workbench",
+  "description": "Plataforma técnica de Arquitectura de PC con visores 3D, diagnóstico y sincronización en la nube.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f2ec",
+  "theme_color": "#f4f2ec",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

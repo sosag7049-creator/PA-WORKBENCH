@@ -1,0 +1,848 @@
+@layer components {
+  /*
+   * PA Workbench — Dashboard Design System Scope (.pa-dashboard)
+   * Reference: design-system/pa-workbench/MASTER.md + pages/dashboard.md
+   * Strictly scoped to CourseMapView.tsx; zero global side effects on other views.
+   * Dials: Variance 4/10 | Motion 3/10 | Density 7/10 | Palette: P1 Graphite + Copper
+   * Note: Base html font-size is 15px (1rem = 15px); minimum UI text here is 0.76rem (11.4px >= 11px floor).
+   */
+  .pa-dashboard {
+    --ds-font-heading: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    --ds-font-body: 'IBM Plex Sans', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+    --ds-space-xs: 4px;
+    --ds-space-sm: 8px;
+    --ds-space-md: 16px;
+    --ds-space-lg: 24px;
+    --ds-space-xl: 32px;
+
+    --ds-radius-sm: 6px;
+    --ds-radius-md: 8px;
+    --ds-radius-lg: 10px;
+
+    /* High-contrast metadata token (>= 5.5:1 on --bg-surface & --bg-elevated) */
+    --ds-text-meta: #57534b;
+    /* WCAG AA >= 5.3:1 white-on-copper CTA in P1 Light; darker hover reaches ~6.8:1 */
+    --ds-cta-bg: #b94818;
+    --ds-cta-bg-hover: #993910;
+    --ds-cta-fg: #ffffff;
+    --ds-ring: var(--accent-data);
+    /* WCAG 1.4.11 >= 3:1 inactive graphical indicator borders */
+    --ds-pip-idle-bg: rgba(25, 24, 21, 0.06);
+    --ds-pip-idle-border: rgba(25, 24, 21, 0.36);
+    --ds-shadow-sheet: 0 1px 2px rgba(25, 24, 21, 0.06), 0 6px 16px rgba(25, 24, 21, 0.04);
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-lg);
+    font-family: var(--ds-font-body);
+    min-width: 0;
+  }
+
+  /* Branded browser surfaces inside Dashboard */
+  .pa-dashboard ::selection {
+    background: color-mix(in oklab, var(--accent-data) 30%, transparent);
+    color: var(--text-primary);
+  }
+
+  .pa-dashboard input {
+    caret-color: var(--accent-data);
+  }
+
+  /* Single subtle entrance opt-in (static default when reduced motion is preferred) */
+  @media (prefers-reduced-motion: no-preference) {
+    .pa-dashboard {
+      animation: paDashFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+  }
+
+  @keyframes paDashFadeIn {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+
+  /* ── Command Header (Heading leads cleanly — zero eyebrow/kicker) ── */
+  .pa-dashboard .pa-dash-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-md) var(--ds-space-lg);
+    flex-wrap: wrap;
+    padding-block-end: var(--ds-space-lg);
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .pa-dashboard .pa-dash-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .pa-dashboard .pa-dash-title {
+    font-family: var(--ds-font-heading);
+    font-size: clamp(1.42rem, 1.15rem + 0.95vw, 1.82rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+    overflow-wrap: break-word;
+  }
+
+  .pa-dashboard .pa-dash-subtitle {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+    max-width: 64ch;
+  }
+
+  .pa-dashboard .pa-dash-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Primary Copper CTA Button (>= 44px touch target, >= 4.6:1 rest, >= 5.7:1 hover) */
+  .pa-dashboard .pa-dash-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ds-space-sm);
+    min-block-size: 44px;
+    padding: 0 20px;
+    border: 1px solid color-mix(in oklab, var(--ds-cta-bg) 78%, #ffffff 22%);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-cta-bg);
+    color: var(--ds-cta-fg);
+    font-family: var(--ds-font-body);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    cursor: pointer;
+    transition: background-color 180ms ease-out, border-color 180ms ease-out, box-shadow 180ms ease-out, scale 150ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-cta:hover {
+    background: var(--ds-cta-bg-hover);
+    border-color: color-mix(in oklab, var(--accent-data) 55%, #ffffff 45%);
+    box-shadow: 0 4px 12px color-mix(in oklab, var(--ds-cta-bg) 32%, transparent);
+  }
+
+  .pa-dashboard .pa-dash-cta:active {
+    background: var(--ds-cta-bg);
+    box-shadow: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pa-dashboard .pa-dash-cta:active {
+      scale: 0.985;
+    }
+  }
+
+  .pa-dashboard .pa-dash-cta:focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: 3px;
+  }
+
+  /* Secondary Button (>= 44px touch target) */
+  .pa-dashboard .pa-dash-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-block-size: 44px;
+    padding: 0 14px;
+    border-radius: var(--ds-radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: var(--ds-font-heading);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out, scale 150ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-btn-secondary:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-data);
+    color: var(--text-primary);
+  }
+
+  .pa-dashboard .pa-dash-btn-secondary:active {
+    background: var(--bg-inset);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pa-dashboard .pa-dash-btn-secondary:active {
+      scale: 0.98;
+    }
+  }
+
+  .pa-dashboard .pa-dash-btn-secondary:focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: 2px;
+  }
+
+  /* ── Asymmetric 2-Column Workbench Grid ───────────────────── */
+  .pa-dashboard .pa-dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+    gap: var(--ds-space-lg);
+    align-items: start;
+  }
+
+  .pa-dashboard .pa-dash-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-lg);
+    min-width: 0;
+  }
+
+  /* ── Precision Technical Sheet ────────────────────────────── */
+  .pa-dashboard .pa-dash-sheet {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--ds-radius-lg);
+    box-shadow: var(--ds-shadow-sheet);
+    transition: border-color 200ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-sheet:hover {
+    border-color: color-mix(in oklab, var(--border-strong) 80%, transparent);
+  }
+
+  .pa-dashboard .pa-dash-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-md);
+    padding: 12px var(--ds-space-lg);
+    background: var(--bg-elevated);
+    border-block-end: 1px solid var(--border-subtle);
+    border-start-start-radius: calc(var(--ds-radius-lg) - 1px);
+    border-start-end-radius: calc(var(--ds-radius-lg) - 1px);
+  }
+
+  .pa-dashboard .pa-dash-sheet-title {
+    font-family: var(--ds-font-heading);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    line-height: 1.25;
+  }
+
+  .pa-dashboard .pa-dash-sheet-meta {
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--ds-text-meta);
+  }
+
+  /* ── Syllabus Module Ledger Rows ──────────────────────────── */
+  .pa-dashboard .pa-dash-module {
+    width: 100%;
+    text-align: start;
+    background: transparent;
+    border: none;
+    padding: 20px var(--ds-space-lg);
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr) auto;
+    gap: var(--ds-space-md);
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 180ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-module:not(:last-child) {
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .pa-dashboard .pa-dash-module:last-child {
+    border-end-start-radius: calc(var(--ds-radius-lg) - 1px);
+    border-end-end-radius: calc(var(--ds-radius-lg) - 1px);
+  }
+
+  .pa-dashboard .pa-dash-module:hover {
+    background: var(--bg-hover);
+  }
+
+  .pa-dashboard .pa-dash-module:active {
+    background: var(--bg-soft);
+  }
+
+  .pa-dashboard .pa-dash-module:focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: -2px;
+    background: var(--bg-hover);
+  }
+
+  .pa-dashboard .pa-dash-module-index {
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ds-text-meta);
+    width: 42px;
+    min-block-size: 42px;
+    border-radius: var(--ds-radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    display: grid;
+    place-items: center;
+    transition: border-color 180ms ease-out, color 180ms ease-out, background-color 180ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-module:hover .pa-dash-module-index,
+  .pa-dashboard .pa-dash-module:focus-visible .pa-dash-module-index {
+    border-color: color-mix(in oklab, var(--accent-data) 60%, transparent);
+    color: var(--accent-data);
+    background: color-mix(in oklab, var(--accent-data) 10%, var(--bg-elevated));
+  }
+
+  .pa-dashboard .pa-dash-module-index.is-done {
+    border-color: color-mix(in oklab, var(--accent-mem) 55%, transparent);
+    color: var(--accent-mem);
+    background: color-mix(in oklab, var(--accent-mem) 12%, var(--bg-elevated));
+  }
+
+  .pa-dashboard .pa-dash-module-body {
+    min-width: 0;
+  }
+
+  .pa-dashboard .pa-dash-module-title {
+    font-family: var(--ds-font-heading);
+    font-size: 0.98rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text-primary);
+    margin-block-end: 4px;
+    line-height: 1.3;
+  }
+
+  .pa-dashboard .pa-dash-module-sub {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.48;
+    margin-block-end: 12px;
+    max-width: 58ch;
+  }
+
+  .pa-dashboard .pa-dash-module-foot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .pa-dashboard .pa-dash-meta-tag {
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--ds-text-meta);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .pa-dashboard .pa-dash-module-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .pa-dashboard .pa-dash-fraction {
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 4px 9px;
+    border-radius: var(--ds-radius-sm);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .pa-dashboard .pa-dash-fraction.is-done {
+    color: var(--accent-mem);
+    border-color: color-mix(in oklab, var(--accent-mem) 50%, transparent);
+    background: color-mix(in oklab, var(--accent-mem) 10%, var(--bg-elevated));
+  }
+
+  .pa-dashboard .pa-dash-chevron {
+    color: var(--ds-text-meta);
+    flex-shrink: 0;
+    transition: color 180ms ease-out, translate 180ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-module:hover .pa-dash-chevron,
+  .pa-dashboard .pa-dash-module:focus-visible .pa-dash-chevron,
+  .pa-dashboard .pa-dash-tool:hover .pa-dash-chevron,
+  .pa-dashboard .pa-dash-tool:focus-visible .pa-dash-chevron {
+    color: var(--text-primary);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pa-dashboard .pa-dash-module:hover .pa-dash-chevron,
+    .pa-dashboard .pa-dash-module:focus-visible .pa-dash-chevron,
+    .pa-dashboard .pa-dash-tool:hover .pa-dash-chevron,
+    .pa-dashboard .pa-dash-tool:focus-visible .pa-dash-chevron {
+      translate: 2px 0;
+    }
+  }
+
+  /* ── High-Contrast Segmented Module Gauge (>= 3:1 idle contrast) ── */
+  .pa-dashboard .pa-dash-gauge {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 5px;
+    width: 148px;
+  }
+
+  .pa-dashboard .pa-dash-pip {
+    height: 7px;
+    border-radius: 2px;
+    background: var(--ds-pip-idle-bg);
+    border: 1px solid var(--ds-pip-idle-border);
+    transition: background-color 220ms ease-out, border-color 220ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-pip.is-done {
+    background: var(--accent-mem);
+    border-color: var(--accent-mem);
+  }
+
+  .pa-dashboard .pa-dash-pip.is-next {
+    background: color-mix(in oklab, var(--accent-data) 55%, transparent);
+    border: 1.5px solid var(--accent-data);
+  }
+
+  /* ── Telemetry Body & Interactive 10-Session Matrix ───────── */
+  .pa-dashboard .pa-dash-telemetry {
+    padding: 20px var(--ds-space-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-md);
+  }
+
+  .pa-dashboard .pa-dash-kpi-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pa-dashboard .pa-dash-percent {
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 2.2rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+  }
+
+  .pa-dashboard .pa-dash-minutes {
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ds-text-meta);
+  }
+
+  /* Accessible progress bar track */
+  .pa-dashboard .pa-dash-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--ds-pip-idle-bg);
+    border: 1px solid var(--ds-pip-idle-border);
+    overflow: hidden;
+  }
+
+  .pa-dashboard .pa-dash-progress-fill {
+    height: 100%;
+    background: var(--accent-mem);
+    border-radius: 2px;
+    transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* Interactive 10-Session Direct Jump Grid (01..10) */
+  .pa-dashboard .pa-dash-sessions-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .pa-dashboard .pa-dash-session-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-block-size: 36px;
+    padding: 0 4px;
+    border-radius: var(--ds-radius-sm);
+    border: 1px solid var(--ds-pip-idle-border);
+    background: var(--ds-pip-idle-bg);
+    color: var(--text-secondary);
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-session-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--text-secondary);
+    color: var(--text-primary);
+  }
+
+  .pa-dashboard .pa-dash-session-btn:focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: 2px;
+  }
+
+  .pa-dashboard .pa-dash-session-btn.is-done {
+    background: color-mix(in oklab, var(--accent-mem) 16%, var(--bg-elevated));
+    border-color: var(--accent-mem);
+    color: var(--accent-mem);
+  }
+
+  .pa-dashboard .pa-dash-session-btn.is-next {
+    background: color-mix(in oklab, var(--accent-data) 16%, var(--bg-elevated));
+    border: 1.5px solid var(--accent-data);
+    color: var(--text-primary);
+  }
+
+  .pa-dashboard .pa-dash-legend {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    font-family: var(--ds-font-heading);
+    font-size: 0.76rem;
+    color: var(--ds-text-meta);
+  }
+
+  .pa-dashboard .pa-dash-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pa-dashboard .pa-dash-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    border: 1px solid var(--ds-pip-idle-border);
+    background: var(--ds-pip-idle-bg);
+    flex-shrink: 0;
+  }
+
+  .pa-dashboard .pa-dash-swatch.is-done {
+    background: var(--accent-mem);
+    border-color: var(--accent-mem);
+  }
+
+  .pa-dashboard .pa-dash-swatch.is-next {
+    background: color-mix(in oklab, var(--accent-data) 42%, transparent);
+    border: 1.5px solid var(--accent-data);
+  }
+
+  /* Next Session / Completion Row */
+  .pa-dashboard .pa-dash-next-row {
+    padding-top: var(--ds-space-md);
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .pa-dashboard .pa-dash-next-meta {
+    min-width: 0;
+  }
+
+  .pa-dashboard .pa-dash-next-label {
+    font-family: var(--ds-font-heading);
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ds-text-meta);
+    margin-block-end: 3px;
+  }
+
+  .pa-dashboard .pa-dash-next-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.35;
+  }
+
+  /* Labeled Student Profile Field inside Progreso Sheet */
+  .pa-dashboard .pa-dash-profile {
+    padding-top: var(--ds-space-md);
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .pa-dashboard .pa-dash-profile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pa-dashboard .pa-dash-profile-label {
+    font-family: var(--ds-font-heading);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .pa-dashboard .pa-dash-saved {
+    font-family: var(--ds-font-heading);
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--accent-mem);
+  }
+
+  .pa-dashboard .pa-dash-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-sm);
+    min-block-size: 44px;
+    padding: 0 10px 0 12px;
+    border-radius: var(--ds-radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-inset);
+    color: var(--ds-text-meta);
+    transition: border-color 180ms ease-out, box-shadow 180ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-input-wrap:hover {
+    border-color: var(--border-strong);
+  }
+
+  .pa-dashboard .pa-dash-input-wrap:focus-within {
+    border-color: var(--ds-ring);
+    color: var(--text-primary);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ds-ring) 22%, transparent);
+  }
+
+  .pa-dashboard .pa-dash-input-wrap input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text-primary);
+    font-family: var(--ds-font-body);
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+
+  .pa-dashboard .pa-dash-input-wrap input::placeholder {
+    color: var(--ds-text-meta);
+  }
+
+  .pa-dashboard .pa-dash-clear-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--ds-text-meta);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-clear-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .pa-dashboard .pa-dash-clear-btn:focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: 1px;
+  }
+
+  /* ── Workbench Practice Milestones Sheet ──────────────────── */
+  .pa-dashboard .pa-dash-tool {
+    width: 100%;
+    text-align: start;
+    background: transparent;
+    border: none;
+    min-block-size: 54px;
+    padding: 12px var(--ds-space-lg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: background-color 180ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-tool:not(:last-child) {
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .pa-dashboard .pa-dash-tool:last-child {
+    border-end-start-radius: calc(var(--ds-radius-lg) - 1px);
+    border-end-end-radius: calc(var(--ds-radius-lg) - 1px);
+  }
+
+  .pa-dashboard .pa-dash-tool:hover {
+    background: var(--bg-hover);
+  }
+
+  .pa-dashboard .pa-dash-tool:active {
+    background: var(--bg-soft);
+  }
+
+  .pa-dashboard .pa-dash-tool:focus-visible {
+    outline: 2px solid var(--ds-ring);
+    outline-offset: -2px;
+    background: var(--bg-hover);
+  }
+
+  .pa-dashboard .pa-dash-tool-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .pa-dashboard .pa-dash-tool-icon {
+    width: 34px;
+    min-block-size: 34px;
+    border-radius: var(--ds-radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    transition: border-color 180ms ease-out, color 180ms ease-out, background-color 180ms ease-out;
+  }
+
+  .pa-dashboard .pa-dash-tool:hover .pa-dash-tool-icon,
+  .pa-dashboard .pa-dash-tool:focus-visible .pa-dash-tool-icon {
+    border-color: color-mix(in oklab, var(--accent-data) 55%, transparent);
+    color: var(--accent-data);
+    background: color-mix(in oklab, var(--accent-data) 10%, var(--bg-elevated));
+  }
+
+  .pa-dashboard .pa-dash-tool-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .pa-dashboard .pa-dash-tool-right {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-sm);
+    flex-shrink: 0;
+  }
+
+  .pa-dashboard .pa-dash-pill {
+    font-family: var(--ds-font-heading);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    padding: 3px 8px;
+    border-radius: var(--ds-radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    white-space: nowrap;
+  }
+
+  .pa-dashboard .pa-dash-pill.is-done {
+    color: var(--accent-mem);
+    border-color: color-mix(in oklab, var(--accent-mem) 48%, transparent);
+    background: color-mix(in oklab, var(--accent-mem) 10%, var(--bg-elevated));
+  }
+
+  .pa-dashboard .pa-dash-kbd {
+    font-family: var(--ds-font-heading);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    min-width: 24px;
+    padding: 2px 6px;
+    text-align: center;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  /* ── Responsive Breakpoints (1024px / 768px / 375px) ──────── */
+  @media (max-width: 980px) {
+    .pa-dashboard .pa-dash-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .pa-dashboard .pa-dash-header {
+      padding-block-end: var(--ds-space-md);
+      align-items: stretch;
+    }
+
+    .pa-dashboard .pa-dash-actions {
+      width: 100%;
+    }
+
+    .pa-dashboard .pa-dash-cta {
+      width: 100%;
+    }
+
+    .pa-dashboard .pa-dash-sheet-head,
+    .pa-dashboard .pa-dash-telemetry,
+    .pa-dashboard .pa-dash-tool {
+      padding-inline: var(--ds-space-md);
+    }
+
+    .pa-dashboard .pa-dash-module {
+      padding: var(--ds-space-md);
+      grid-template-columns: 36px minmax(0, 1fr) auto;
+      gap: 12px;
+    }
+
+    .pa-dashboard .pa-dash-module-index {
+      width: 36px;
+      min-block-size: 36px;
+      font-size: 0.78rem;
+    }
+
+    .pa-dashboard .pa-dash-gauge {
+      width: 118px;
+    }
+  }
+}

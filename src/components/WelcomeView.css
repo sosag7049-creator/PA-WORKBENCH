@@ -1,0 +1,556 @@
+@layer layout {
+  /*
+   * PA Workbench — First-Visit Editorial Welcome Screen (.pa-welcome)
+   * P1 Creamy-White Technical Paper (#f4f2ec) + Deep Industrial Copper (#b94818)
+   * Zero eyebrow above H1, zero side-tab bars, >= 11.4px text floor, >= 44px controls.
+   */
+  .pa-welcome {
+    --wl-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+    min-height: 100vh;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pa-welcome-nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--topbar-bg);
+    backdrop-filter: blur(10px);
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .pa-welcome-nav-inner {
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .pa-welcome-skip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 38px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-family: var(--wl-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .pa-welcome-skip:hover {
+    background: var(--bg-elevated);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  .pa-welcome-skip:focus-visible {
+    outline: 2px solid var(--accent-data);
+    outline-offset: 2px;
+  }
+
+  .pa-welcome-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: clamp(28px, 4.5vw, 52px) 24px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(28px, 4vw, 44px);
+  }
+
+  /* Asymmetric 2-Column Hero */
+  .pa-welcome-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.95fr);
+    gap: clamp(24px, 4vw, 48px);
+    align-items: center;
+  }
+
+  .pa-welcome-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .pa-welcome-h1 {
+    font-family: var(--wl-mono);
+    font-size: clamp(1.75rem, 1.3rem + 1.65vw, 2.55rem);
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
+    text-wrap: balance;
+  }
+
+  .pa-welcome-lead {
+    font-size: 1rem;
+    line-height: 1.56;
+    color: var(--text-secondary);
+    max-width: 54ch;
+  }
+
+  .pa-welcome-ctas {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+
+  .pa-welcome-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-block-size: 46px;
+    padding: 0 20px;
+    border-radius: 8px;
+    border: 1px solid var(--accent-data);
+    background: var(--accent-data);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms ease-out, border-color 160ms ease-out, box-shadow 160ms ease-out;
+  }
+
+  .pa-welcome-btn-primary:hover {
+    background: #993910;
+    border-color: #993910;
+    box-shadow: 0 6px 16px rgba(185, 72, 24, 0.22);
+  }
+
+  .pa-welcome-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-block-size: 46px;
+    padding: 0 18px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms ease-out, border-color 160ms ease-out;
+  }
+
+  .pa-welcome-btn-secondary:hover {
+    background: var(--bg-elevated);
+    border-color: var(--accent-data);
+  }
+
+  .pa-welcome-btn-primary:focus-visible,
+  .pa-welcome-btn-secondary:focus-visible {
+    outline: 2px solid var(--accent-data);
+    outline-offset: 3px;
+  }
+
+  /* Optional Direct Classroom Join Bar */
+  .pa-welcome-join {
+    margin-top: 4px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 440px;
+  }
+
+  .pa-welcome-join-label {
+    font-family: var(--wl-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+
+  .pa-welcome-join-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pa-welcome-join-input {
+    flex: 1;
+    min-width: 0;
+    min-block-size: 42px;
+    padding: 0 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font-family: var(--wl-mono);
+    font-size: 0.84rem;
+    font-weight: 500;
+    caret-color: var(--accent-data);
+  }
+
+  .pa-welcome-join-input:focus-visible {
+    outline: 2px solid var(--accent-data);
+    outline-offset: 1px;
+    border-color: var(--accent-data);
+  }
+
+  .pa-welcome-join-btn {
+    min-block-size: 42px;
+    padding: 0 14px;
+    border-radius: 7px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-family: var(--wl-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out;
+  }
+
+  .pa-welcome-join-btn:hover {
+    background: var(--bg-hover);
+    border-color: var(--accent-data);
+  }
+
+  .pa-welcome-join-err {
+    font-size: 0.8rem;
+    color: var(--accent-danger);
+  }
+
+  /* Right Column: Interactive Hardware Workbench Spec Preview */
+  .pa-welcome-preview {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: 0 2px 4px rgba(23, 22, 20, 0.05), 0 14px 30px rgba(23, 22, 20, 0.06);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pa-welcome-preview-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    background: var(--bg-elevated);
+    border-block-end: 1px solid var(--border-subtle);
+    padding: 4px;
+    gap: 4px;
+  }
+
+  .pa-welcome-ptab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-block-size: 38px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--wl-mono);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease-out, color 150ms ease-out, border-color 150ms ease-out;
+  }
+
+  .pa-welcome-ptab:hover {
+    color: var(--text-primary);
+  }
+
+  .pa-welcome-ptab.is-active {
+    background: var(--bg-surface);
+    border-color: color-mix(in oklab, var(--accent-data) 42%, var(--border-subtle));
+    color: var(--text-primary);
+    box-shadow: var(--shadow-card);
+  }
+
+  .pa-welcome-ptab.is-active svg {
+    color: var(--accent-data);
+  }
+
+  .pa-welcome-preview-body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Blueprint Hardware Schematic Frame */
+  .pa-welcome-blueprint {
+    border-radius: 8px;
+    padding: 16px;
+    border: 1px solid var(--border-subtle);
+    background:
+      linear-gradient(rgba(23, 22, 20, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(23, 22, 20, 0.045) 1px, transparent 1px),
+      #f0ede5;
+    background-size: 20px 20px, 20px 20px, auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .pa-welcome-bp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pa-welcome-bp-title {
+    font-family: var(--wl-mono);
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .pa-welcome-bp-dim {
+    font-family: var(--wl-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--accent-data);
+    padding: 2px 7px;
+    border-radius: 5px;
+    border: 1px solid color-mix(in oklab, var(--accent-data) 36%, transparent);
+    background: color-mix(in oklab, var(--accent-data) 8%, var(--bg-surface));
+  }
+
+  .pa-welcome-bp-desc {
+    font-size: 0.86rem;
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+
+  .pa-welcome-bp-specs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .pa-welcome-spec-cell {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pa-welcome-spec-k {
+    font-family: var(--wl-mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+
+  .pa-welcome-spec-v {
+    font-family: var(--wl-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .pa-welcome-preview-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 4px;
+  }
+
+  .pa-welcome-preview-hint {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  .pa-welcome-preview-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    background: transparent;
+    color: var(--accent-data);
+    font-family: var(--wl-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 4px 2px;
+  }
+
+  .pa-welcome-preview-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* 3-Column Program Roadmap Ledger */
+  .pa-welcome-roadmap {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+  }
+
+  .pa-welcome-roadmap-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px;
+    background: var(--bg-elevated);
+    border-block-end: 1px solid var(--border-subtle);
+  }
+
+  .pa-welcome-roadmap-title {
+    font-family: var(--wl-mono);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+  }
+
+  .pa-welcome-roadmap-meta {
+    font-family: var(--wl-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .pa-welcome-pillars {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pa-welcome-pillar {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .pa-welcome-pillar:not(:last-child) {
+    border-inline-end: 1px solid var(--border-subtle);
+  }
+
+  .pa-welcome-pillar-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .pa-welcome-pillar-num {
+    font-family: var(--wl-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent-data);
+  }
+
+  .pa-welcome-pillar-range {
+    font-family: var(--wl-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .pa-welcome-pillar-title {
+    font-family: var(--wl-mono);
+    font-size: 0.94rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    line-height: 1.3;
+  }
+
+  .pa-welcome-pillar-desc {
+    font-size: 0.85rem;
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+
+  /* Technical Footer Strip */
+  .pa-welcome-footer {
+    border-block-start: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .pa-welcome-footer-inner {
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-family: var(--wl-mono);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .pa-welcome-facts {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .pa-welcome-fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  @media (max-width: 960px) {
+    .pa-welcome-hero {
+      grid-template-columns: 1fr;
+    }
+
+    .pa-welcome-pillars {
+      grid-template-columns: 1fr;
+    }
+
+    .pa-welcome-pillar:not(:last-child) {
+      border-inline-end: none;
+      border-block-end: 1px solid var(--border-subtle);
+    }
+  }
+
+  @media (max-width: 600px) {
+    .pa-welcome-nav-inner,
+    .pa-welcome-main,
+    .pa-welcome-footer-inner {
+      padding-inline: 16px;
+    }
+
+    .pa-welcome-ctas {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .pa-welcome-join-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+}
