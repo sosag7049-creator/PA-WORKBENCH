@@ -5,24 +5,16 @@ import {
   BookOpen,
   Box,
   CheckCircle2,
-  Clock,
-  Compass,
   Database,
   Download,
-  Eye,
-  EyeOff,
   FlaskConical,
   HelpCircle,
   Laptop,
   Layers,
   Menu,
   Monitor,
-  Pause,
-  PenTool,
-  Play,
   RotateCcw,
   Upload,
-  User,
   X,
 } from 'lucide-react';
 import { CURRICULUM_STAGES } from './data/curriculum';
@@ -39,9 +31,6 @@ import { PcBuilderLab } from './components/labs/PcBuilderLab';
 import { MotherboardAssemblyActivity } from './components/labs/MotherboardAssemblyActivity';
 import { TroubleshootingLab } from './components/labs/TroubleshootingLab';
 import { QuizPanel } from './components/QuizPanel';
-import { TeacherPanel } from './components/TeacherPanel';
-import { TeacherDashboardView } from './components/TeacherDashboardView';
-import { WhiteboardOverlay } from './components/WhiteboardOverlay';
 import { CourseMapView } from './components/CourseMapView';
 import { ClassesHubView } from './components/ClassesHubView';
 import { GlossaryView } from './components/GlossaryView';
@@ -77,7 +66,7 @@ function Studio3DFallback({ label = 'Cargando motor WebGL 3D...' }: { label?: st
   );
 }
 
-type ViewTab = 'lab' | 'theory' | 'quiz';
+type ViewTab = 'theory' | 'lab' | 'quiz';
 type VisualDimension = '3d' | '2d';
 type MainRoute = 'home' | 'classes' | 'stage' | 'studio3d' | 'flashcards' | 'tech' | 'glossary';
 type ThemeMode = 'light';
@@ -88,8 +77,6 @@ interface PersistedState {
   completedStages: StageId[];
   solvedDiagnostics: string[];
   completed3DTasks: string[];
-  teacherNotes: Record<string, string>;
-  checkedObjectives: Record<string, string[]>;
 }
 
 const STORAGE_KEY = 'pc-arch-lab-progress-v1';
@@ -104,8 +91,6 @@ function loadProgress(): PersistedState {
         completedStages: [],
         solvedDiagnostics: [],
         completed3DTasks: [],
-        teacherNotes: {},
-        checkedObjectives: {},
       };
     }
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
@@ -120,8 +105,6 @@ function loadProgress(): PersistedState {
       completed3DTasks: Array.isArray(parsed.completed3DTasks)
         ? parsed.completed3DTasks.filter((id): id is string => typeof id === 'string')
         : [],
-      teacherNotes: parsed.teacherNotes ?? {},
-      checkedObjectives: parsed.checkedObjectives ?? {},
     };
   } catch {
     return {
@@ -130,8 +113,6 @@ function loadProgress(): PersistedState {
       completedStages: [],
       solvedDiagnostics: [],
       completed3DTasks: [],
-      teacherNotes: {},
-      checkedObjectives: {},
     };
   }
 }
@@ -228,16 +209,11 @@ export function App() {
     flow: 'none',
   });
   const [activeStageId, setActiveStageId] = useState<StageId>(initialHash.stageId ?? 'anatomy');
-  const [activeTab, setActiveTab] = useState<ViewTab>('lab');
+  const [activeTab, setActiveTab] = useState<ViewTab>('theory');
   const [visualDim, setVisualDim] = useState<VisualDimension>(
     STAGE_3D_PRESETS[initialHash.stageId ?? 'anatomy'].defaultDim
   );
-  const [mentorMode, setMentorMode] = useState<boolean>(false);
-  const [mentorScriptVisible, setMentorScriptVisible] = useState<boolean>(true);
-  const [whiteboardOpen, setWhiteboardOpen] = useState<boolean>(false);
   const [backupOpen, setBackupOpen] = useState<boolean>(false);
-  const [classTimerSec, setClassTimerSec] = useState<number>(40 * 60);
-  const [classTimerRunning, setClassTimerRunning] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -257,7 +233,6 @@ export function App() {
     }
   }, [progress]);
 
-  // Keep URL hash in sync with current route & stage
   useEffect(() => {
     if (showWelcome) return;
     const desiredHash = route === 'stage' ? `#stage/${activeStageId}` : `#${route}`;
@@ -284,22 +259,6 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  // 40-minute live session timer for Mentor Mode
-  useEffect(() => {
-    if (!classTimerRunning) return;
-    const id = window.setInterval(() => {
-      setClassTimerSec((sec) => {
-        if (sec <= 1) {
-          setClassTimerRunning(false);
-          setToastMessage('Bloque de 40 minutos completado.');
-          return 0;
-        }
-        return sec - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [classTimerRunning]);
-
   useEffect(() => {
     if (!toastMessage) return;
     const t = window.setTimeout(() => setToastMessage(null), 4000);
@@ -309,7 +268,6 @@ export function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setWhiteboardOpen(false);
         setBackupOpen(false);
         setMobileNavOpen(false);
       }
@@ -330,7 +288,7 @@ export function App() {
 
   const isStageCompleted = progress.completedStages.includes(activeStage.id);
 
-  const openStage = (id: StageId, tab: ViewTab = 'lab') => {
+  const openStage = (id: StageId, tab: ViewTab = 'theory') => {
     playClick();
     setActiveStageId(id);
     setActiveTab(tab);
@@ -361,39 +319,8 @@ export function App() {
       completedStages: [...prev.completedStages, id],
     }));
     if (st) {
-      setToastMessage(`Clase ${st.order} completada (+10 % de avance).`);
+      setToastMessage(`Etapa ${String(st.order).padStart(2, '0')} completada (+10 % de avance).`);
     }
-  };
-
-  const toggleStageCompleted = (id: StageId) => {
-    if (!progress.completedStages.includes(id)) {
-      markStageCompleted(id);
-    } else {
-      setProgress((prev) => ({
-        ...prev,
-        completedStages: prev.completedStages.filter((s) => s !== id),
-      }));
-    }
-  };
-
-  const toggleObjective = (stageId: StageId, objective: string) => {
-    setProgress((prev) => {
-      const current = prev.checkedObjectives[stageId] ?? [];
-      const updated = current.includes(objective)
-        ? current.filter((o) => o !== objective)
-        : [...current, objective];
-      return {
-        ...prev,
-        checkedObjectives: { ...prev.checkedObjectives, [stageId]: updated },
-      };
-    });
-  };
-
-  const updateNotes = (stageId: StageId, value: string) => {
-    setProgress((prev) => ({
-      ...prev,
-      teacherNotes: { ...prev.teacherNotes, [stageId]: value },
-    }));
   };
 
   const toggleMute = () => {
@@ -445,11 +372,6 @@ export function App() {
           completed3DTasks: Array.isArray(incoming.completed3DTasks)
             ? incoming.completed3DTasks.filter((id): id is string => typeof id === 'string')
             : prev.completed3DTasks,
-          teacherNotes: incoming.teacherNotes && typeof incoming.teacherNotes === 'object' ? incoming.teacherNotes : {},
-          checkedObjectives:
-            incoming.checkedObjectives && typeof incoming.checkedObjectives === 'object'
-              ? incoming.checkedObjectives
-              : {},
         }));
         playSuccess();
         setToastMessage('Respaldo importado correctamente.');
@@ -463,36 +385,32 @@ export function App() {
   };
 
   const resetAllProgress = () => {
-    if (window.confirm('¿Reiniciar todo el progreso a 0 % y limpiar las notas?')) {
+    if (window.confirm('¿Reiniciar todo el progreso a 0 %?')) {
       setProgress((prev) => ({
         ...prev,
         completedStages: [],
         solvedDiagnostics: [],
         completed3DTasks: [],
-        teacherNotes: {},
-        checkedObjectives: {},
       }));
       setBackupOpen(false);
       setRoute('home');
     }
   };
 
-  const showMentorDrawer = mentorMode && mentorScriptVisible && route === 'stage';
-
   const currentBreadcrumb = (() => {
     switch (route) {
       case 'home':
-        return mentorMode ? 'Panel de Mentor' : 'Resumen';
+        return 'Resumen';
       case 'classes':
-        return 'Plan de Clases';
+        return 'Etapas';
       case 'stage':
-        return `Clase ${String(activeStage.order).padStart(2, '0')}: ${activeStage.humanTitle}`;
+        return `Etapa ${String(activeStage.order).padStart(2, '0')} · ${activeStage.humanTitle}`;
       case 'studio3d':
         return studioDevice === 'laptop' ? 'Estudio 3D · Laptop 14"' : 'Estudio 3D · Torre ATX';
       case 'tech':
         return 'Diagnóstico Técnico';
       case 'flashcards':
-        return 'Flashcards Técnicas';
+        return 'Flashcards';
       case 'glossary':
         return 'Glosario Técnico';
     }
@@ -518,8 +436,6 @@ export function App() {
     );
   }, []);
 
-  const formattedClassTimer = `${String(Math.floor(classTimerSec / 60)).padStart(2, '0')}:${String(classTimerSec % 60).padStart(2, '0')}`;
-
   const sidebarNavId = useId();
   const handleToggleSidebar = useCallback(() => {
     setSidebarCollapsed((c) => !c);
@@ -544,13 +460,11 @@ export function App() {
         playIntro
         onEnter={() => {
           playClick();
-          setMentorMode(false);
           setRoute('home');
           dismissWelcome();
         }}
         onOpenStudioPreview={(device) => {
           playClick();
-          setMentorMode(false);
           setStudioDevice(device);
           setStudioPreset({ part: 'overview', flow: 'none' });
           setRoute('studio3d');
@@ -558,7 +472,6 @@ export function App() {
         }}
         onOpenDiagnosticsPreview={() => {
           playClick();
-          setMentorMode(false);
           setRoute('tech');
           dismissWelcome();
         }}
@@ -583,7 +496,6 @@ export function App() {
           activeId={activeSidebarId}
           expanded={!sidebarCollapsed}
           mobileOpen={mobileNavOpen}
-          mentorMode={mentorMode}
           totalPercent={totalPercent}
           muted={progress.muted}
           onSelect={(id) => {
@@ -635,7 +547,7 @@ export function App() {
                   style={{ minBlockSize: 28, padding: '3px 8px' }}
                   onClick={() => navigateTo('classes')}
                 >
-                  <ArrowLeft size={13} /> Clases
+                  <ArrowLeft size={13} /> Etapas
                 </button>
               ) : (
                 <span className="subbar-crumb-root">PA WORKBENCH /</span>
@@ -644,125 +556,40 @@ export function App() {
             </div>
 
             <div className="topbar-actions">
-              {mentorMode && (
-                <>
-                  <button
-                    type="button"
-                    className={`pa-topbar-chip ${classTimerSec <= 300 ? 'is-warn' : classTimerRunning ? 'is-active' : ''}`}
-                    onClick={(e) => {
-                      playClick();
-                      if (e.shiftKey || classTimerSec === 0) {
-                        setClassTimerRunning(false);
-                        setClassTimerSec(40 * 60);
-                        return;
-                      }
-                      setClassTimerRunning((r) => !r);
-                    }}
-                    title="Cronómetro de sesión (clic para iniciar o pausar)"
-                    aria-label={`Cronómetro de sesión: ${formattedClassTimer}`}
-                  >
-                    {classTimerRunning ? (
-                      <Pause size={12} aria-hidden="true" />
-                    ) : classTimerSec < 40 * 60 ? (
-                      <Play size={12} aria-hidden="true" />
-                    ) : (
-                      <Clock size={12} aria-hidden="true" />
-                    )}
-                    <span>{formattedClassTimer}</span>
-                  </button>
-
-                  {route === 'stage' && (
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => setMentorScriptVisible((v) => !v)}
-                    >
-                      {mentorScriptVisible ? <EyeOff size={14} /> : <Eye size={14} />}
-                      <span>Guía</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="icon-btn"
-                    style={{ borderColor: 'color-mix(in oklab, var(--accent-power) 45%, transparent)', color: 'var(--accent-power)' }}
-                    onClick={() => setWhiteboardOpen(true)}
-                  >
-                    <PenTool size={14} />
-                    <span>Pizarra</span>
-                  </button>
-                </>
-              )}
-
               <button
                 type="button"
                 className="progress-chip"
                 onClick={() => navigateTo('classes')}
-                title="Avance del programa"
+                title="Avance del recorrido"
               >
                 <div className="progress-chip-bar" aria-hidden="true">
                   <div className="progress-chip-fill" style={{ width: `${totalPercent}%` }} />
                 </div>
                 <span className="mono" style={{ color: 'var(--accent-mem)' }}>{totalPercent}%</span>
               </button>
-
-              <div className="mode-switch" role="group" aria-label="Perfil de vista">
-                <button
-                  type="button"
-                  className={`mode-btn ${!mentorMode ? 'active-student' : ''}`}
-                  onClick={() => {
-                    playClick();
-                    setMentorMode(false);
-                    setWhiteboardOpen(false);
-                  }}
-                >
-                  <User size={14} /> Usuario
-                </button>
-                <button
-                  type="button"
-                  className={`mode-btn ${mentorMode ? 'active-teacher' : ''}`}
-                  onClick={() => {
-                    playClick();
-                    setMentorMode(true);
-                    setMentorScriptVisible(true);
-                  }}
-                >
-                  <Compass size={14} /> Mentor
-                </button>
-              </div>
             </div>
           </header>
 
-          {/* Main Workspace + Optional Mentor Guide inside a Class */}
-          <div className={`workspace-body ${showMentorDrawer ? 'teacher-visible' : ''}`}>
+          {/* Main Workspace */}
+          <div className="workspace-body">
             <main className="main-content">
-              {route === 'home' &&
-                (mentorMode ? (
-                  <TeacherDashboardView
-                    completedStages={progress.completedStages}
-                    totalPercent={totalPercent}
-                    teacherNotes={progress.teacherNotes}
-                    checkedObjectives={progress.checkedObjectives}
-                    onStartClass={(id) => openStage(id, 'lab')}
-                    onOpenFlashcards={() => navigateTo('flashcards')}
-                    onOpenTechMode={() => navigateTo('tech')}
-                  />
-                ) : (
-                  <CourseMapView
-                    completedStages={progress.completedStages}
-                    totalPercent={totalPercent}
-                    solvedDiagnosticsCount={progress.solvedDiagnostics.length}
-                    completed3DTasks={progress.completed3DTasks}
-                    onOpenStage={(id, tab) => openStage(id, tab)}
-                    onOpenModule={openModule}
-                    onOpenStudio3D={() => {
-                      setStudioPreset({ part: 'overview', flow: 'none' });
-                      navigateTo('studio3d');
-                    }}
-                    onOpenFlashcards={() => navigateTo('flashcards')}
-                    onOpenTechMode={() => navigateTo('tech')}
-                    onOpenGlossary={() => navigateTo('glossary')}
-                  />
-                ))}
+              {route === 'home' && (
+                <CourseMapView
+                  completedStages={progress.completedStages}
+                  totalPercent={totalPercent}
+                  solvedDiagnosticsCount={progress.solvedDiagnostics.length}
+                  completed3DTasks={progress.completed3DTasks}
+                  onOpenStage={(id, tab) => openStage(id, tab)}
+                  onOpenModule={openModule}
+                  onOpenStudio3D={() => {
+                    setStudioPreset({ part: 'overview', flow: 'none' });
+                    navigateTo('studio3d');
+                  }}
+                  onOpenFlashcards={() => navigateTo('flashcards')}
+                  onOpenTechMode={() => navigateTo('tech')}
+                  onOpenGlossary={() => navigateTo('glossary')}
+                />
+              )}
 
               {route === 'classes' && (
                 <ClassesHubView
@@ -845,7 +672,7 @@ export function App() {
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <span className="mono" style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--accent-data)', textTransform: 'uppercase' }}>
-                            Sesión {String(activeStage.order).padStart(2, '0')} / {CURRICULUM_STAGES.length} · 40 min
+                            Etapa {String(activeStage.order).padStart(2, '0')} / {CURRICULUM_STAGES.length}
                           </span>
                           <span className="stage-pill">
                             {activeStage.percentStart}% → {activeStage.percentEnd}%
@@ -863,20 +690,7 @@ export function App() {
                   </section>
 
                   {/* Guided 3-Step Bar */}
-                  <div className="guided-stepper" role="tablist" aria-label="Pasos de esta clase">
-                    <button
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === 'lab'}
-                      className={`step-tab ${activeTab === 'lab' ? 'active' : ''}`}
-                      onClick={() => {
-                        playClick();
-                        setActiveTab('lab');
-                      }}
-                    >
-                      <span className="step-num-dot">01</span>
-                      <FlaskConical size={15} /> Laboratorio Interactivo
-                    </button>
+                  <div className="guided-stepper" role="tablist" aria-label="Secciones de la etapa">
                     <button
                       type="button"
                       role="tab"
@@ -887,8 +701,21 @@ export function App() {
                         setActiveTab('theory');
                       }}
                     >
+                      <span className="step-num-dot">01</span>
+                      <BookOpen size={15} /> Teoría y Fundamentos
+                    </button>
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === 'lab'}
+                      className={`step-tab ${activeTab === 'lab' ? 'active' : ''}`}
+                      onClick={() => {
+                        playClick();
+                        setActiveTab('lab');
+                      }}
+                    >
                       <span className="step-num-dot">02</span>
-                      <BookOpen size={15} /> Fundamentos
+                      <FlaskConical size={15} /> Laboratorio
                     </button>
                     <button
                       type="button"
@@ -905,14 +732,15 @@ export function App() {
                     </button>
                   </div>
 
-                  {/* Single Focused Canvas: 3D or 2D */}
+                  {activeTab === 'theory' && <TheorySlides key={activeStage.id} concepts={activeStage.concepts} />}
+
                   {activeTab === 'lab' && (
                     <div className="activity-stack view-enter">
                       <div className="visual-mode-bar">
                         <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
                           {visualDim === '3d'
-                            ? 'Vista 3D enfocada en el hardware de esta clase'
-                            : 'Esquema 2D interactivo paso a paso'}
+                            ? 'Modelo 3D enfocado en el hardware de esta etapa'
+                            : 'Simulador interactivo 2D de la etapa'}
                         </span>
                         <div className="mode-switch" role="group" aria-label="Cambiar entre 3D y 2D">
                           <button
@@ -933,7 +761,7 @@ export function App() {
                               setVisualDim('2d');
                             }}
                           >
-                            <Layers size={14} /> Esquema 2D
+                            <Layers size={14} /> Simulador 2D
                           </button>
                         </div>
                       </div>
@@ -955,8 +783,6 @@ export function App() {
                     </div>
                   )}
 
-                  {activeTab === 'theory' && <TheorySlides key={activeStage.id} concepts={activeStage.concepts} />}
-
                   {activeTab === 'quiz' && (
                     <div className="activity-stack view-enter">
                       {(activeStage.id === 'anatomy' || activeStage.id === 'pc-builder') && (
@@ -975,29 +801,29 @@ export function App() {
                   {/* Footer Next Step */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap', gap: 12 }}>
                     <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                      {activeTab === 'lab' && 'Siguiente paso: revisa los fundamentos técnicos de esta sesión.'}
-                      {activeTab === 'theory' && 'Siguiente paso: comprueba lo aprendido con la práctica.'}
+                      {activeTab === 'theory' && 'Continúa al laboratorio interactivo para aplicar estos principios.'}
+                      {activeTab === 'lab' && 'Valida tu dominio técnico en la comprobación de la etapa.'}
                       {activeTab === 'quiz' &&
                         (nextStage
-                          ? `Siguiente sesión de 40 min: Clase ${nextStage.order} (${nextStage.humanTitle}).`
-                          : 'Has completado las 10 sesiones del programa.')}
+                          ? `Siguiente: Etapa ${String(nextStage.order).padStart(2, '0')} · ${nextStage.humanTitle}.`
+                          : 'Has completado las 10 etapas del recorrido.')}
                     </div>
 
                     <div style={{ display: 'flex', gap: 10 }}>
-                      {activeTab === 'lab' && (
-                        <button type="button" className="btn-primary" onClick={() => setActiveTab('theory')}>
-                          Paso 2: Fundamentos <ArrowRight size={15} />
+                      {activeTab === 'theory' && (
+                        <button type="button" className="btn-primary" onClick={() => setActiveTab('lab')}>
+                          Ir al Laboratorio <ArrowRight size={15} />
                         </button>
                       )}
-                      {activeTab === 'theory' && (
+                      {activeTab === 'lab' && (
                         <button type="button" className="btn-primary" onClick={() => setActiveTab('quiz')}>
-                          Paso 3: Comprobación <ArrowRight size={15} />
+                          Ir a Comprobación <ArrowRight size={15} />
                         </button>
                       )}
                       {activeTab === 'quiz' &&
                         (nextStage ? (
-                          <button type="button" className="btn-primary" onClick={() => openStage(nextStage.id, 'lab')}>
-                            Ir a Clase {nextStage.order}: {nextStage.humanTitle} <ArrowRight size={15} />
+                          <button type="button" className="btn-primary" onClick={() => openStage(nextStage.id, 'theory')}>
+                            Etapa {String(nextStage.order).padStart(2, '0')}: {nextStage.shortTitle} <ArrowRight size={15} />
                           </button>
                         ) : (
                           <button type="button" className="btn-success" onClick={() => navigateTo('home')}>
@@ -1009,19 +835,6 @@ export function App() {
                 </div>
               )}
             </main>
-
-            {showMentorDrawer && (
-              <TeacherPanel
-                stage={activeStage}
-                checkedObjectives={progress.checkedObjectives[activeStage.id] ?? []}
-                onToggleObjective={(obj) => toggleObjective(activeStage.id, obj)}
-                notes={progress.teacherNotes[activeStage.id] ?? ''}
-                onChangeNotes={(val) => updateNotes(activeStage.id, val)}
-                isCompleted={isStageCompleted}
-                onToggleStageComplete={() => toggleStageCompleted(activeStage.id)}
-                onHidePanel={() => setMentorScriptVisible(false)}
-              />
-            )}
           </div>
         </div>
       </div>
@@ -1033,9 +846,6 @@ export function App() {
           <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{toastMessage}</div>
         </div>
       )}
-
-      {/* Whiteboard Overlay */}
-      <WhiteboardOverlay active={whiteboardOpen} onClose={() => setWhiteboardOpen(false)} />
 
       {/* Local Backup Modal */}
       {backupOpen && (
@@ -1058,7 +868,7 @@ export function App() {
             </div>
             <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <p style={{ margin: 0, fontSize: '0.86rem', lineHeight: 1.55, color: 'var(--text-secondary)' }}>
-                Exporta o restaura tu avance, diagnósticos resueltos y notas desde un archivo local `.json`.
+                Exporta o restaura tu avance de etapas, prácticas 3D y diagnósticos en un archivo local `.json`.
               </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

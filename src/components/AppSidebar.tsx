@@ -68,7 +68,6 @@ export interface AppSidebarProps {
   activeId: SidebarRouteId;
   expanded: boolean;
   mobileOpen: boolean;
-  mentorMode: boolean;
   totalPercent: number;
   muted: boolean;
   onSelect: (id: SidebarRouteId) => void;
@@ -104,7 +103,6 @@ export function AppSidebar({
   activeId,
   expanded,
   mobileOpen,
-  mentorMode,
   totalPercent,
   muted,
   onSelect,
@@ -134,16 +132,16 @@ export function AppSidebar({
   const groups: SidebarNavGroup[] = [
     {
       id: 'curriculum',
-      title: 'Currículum',
+      title: 'Recorrido',
       items: [
         {
           id: 'home',
-          label: mentorMode ? 'Panel de Mentor' : 'Resumen',
+          label: 'Resumen',
           icon: <Home size={18} strokeWidth={1.75} aria-hidden="true" />,
         },
         {
           id: 'classes',
-          label: 'Plan de Clases',
+          label: 'Etapas',
           badge: '10',
           icon: <BookOpen size={18} strokeWidth={1.75} aria-hidden="true" />,
         },
@@ -151,7 +149,7 @@ export function AppSidebar({
     },
     {
       id: 'labs',
-      title: 'Laboratorios',
+      title: 'Práctica',
       items: [
         {
           id: 'studio3d',
@@ -186,10 +184,8 @@ export function AppSidebar({
     },
   ];
 
-  // Clear pending tooltip timers on unmount
   useEffect(() => () => window.clearTimeout(tipTimerRef.current), []);
 
-  // Hide collapsed tooltip when expanding or opening mobile drawer
   useEffect(() => {
     if (expanded || mobileOpen) {
       window.clearTimeout(tipTimerRef.current);
@@ -197,7 +193,6 @@ export function AppSidebar({
     }
   }, [expanded, mobileOpen]);
 
-  // Global Cmd/Ctrl + B shortcut to toggle rail on desktop
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'b') {
@@ -211,7 +206,6 @@ export function AppSidebar({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onToggleExpanded, onCloseMobile, mobileOpen]);
 
-  // Measure sliding active pill position relative to nav body
   const measureActive = useCallback(() => {
     const container = navBodyRef.current;
     const activeBtn = itemRefs.current[activeId];
@@ -265,7 +259,7 @@ export function AppSidebar({
       <aside
         id={navId}
         className={`pa-sb ${expanded ? 'is-expanded' : 'is-collapsed'} ${mobileOpen ? 'is-mobile-open' : ''} ${reduceMotion ? 'is-reduced' : ''}`}
-        aria-label="Navegación principal del programa"
+        aria-label="Navegación principal"
         onPointerLeave={hideTip}
       >
         {/* Brand Header */}
@@ -274,13 +268,13 @@ export function AppSidebar({
             type="button"
             className="pa-sb-brand-btn"
             onClick={() => onSelect('home')}
-            aria-label="PA Workbench — Ir al Inicio"
+            aria-label="PA Workbench — Ir al Resumen"
             onPointerEnter={(e) => {
-              if (e.pointerType !== 'touch') showTip('PA Workbench · Inicio', e.currentTarget, false);
+              if (e.pointerType !== 'touch') showTip('PA Workbench', e.currentTarget, false);
             }}
             onFocus={(e) => {
               if (e.currentTarget.matches(':focus-visible')) {
-                showTip('PA Workbench · Inicio', e.currentTarget, true);
+                showTip('PA Workbench', e.currentTarget, true);
               }
             }}
             onBlur={hideTip}
@@ -393,7 +387,7 @@ export function AppSidebar({
           </div>
         </div>
 
-        {/* Utility Footer (Audio + Local Backup) */}
+        {/* Utility Footer */}
         <div className="pa-sb-footer">
           <button
             type="button"

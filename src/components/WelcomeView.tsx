@@ -105,16 +105,16 @@ export function WelcomeView({
         <section className="pa-welcome-hero" aria-labelledby="welcome-heading">
           <div className="pa-welcome-copy">
             <h1 id="welcome-heading" className="pa-welcome-h1">
-              Arquitectura de PC práctica, de cero a armado y diagnóstico real.
+              Teoría de la Computación y Arquitectura de PC, de fundamentos a nivel ingeniería.
             </h1>
 
             <p className="pa-welcome-lead">
-              PA Workbench integra 10 sesiones de 40 min, modelos 3D interactivos de Torre ATX y Laptop 14&quot;, simuladores de lógica y diagnóstico de fallas técnicas en un solo entorno.
+              Recorre 10 etapas progresivas de principiante a profesional con modelos 3D interactivos de Torre ATX y Laptop 14&quot;, simuladores lógicos y diagnóstico técnico real.
             </p>
 
             <div className="pa-welcome-ctas">
               <button type="button" className="pa-welcome-btn-primary" onClick={onEnter}>
-                <span>Entrar a PA Workbench</span>
+                <span>Comenzar recorrido</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             </div>
@@ -178,13 +178,13 @@ export function WelcomeView({
           </aside>
         </section>
 
-        {/* 3-Module Program Roadmap */}
+        {/* 3-Block Program Roadmap */}
         <section className="pa-welcome-roadmap" aria-labelledby="welcome-roadmap-heading">
           <div className="pa-welcome-roadmap-head">
             <h2 id="welcome-roadmap-heading" className="pa-welcome-roadmap-title">
-              Recorrido académico
+              Ruta de aprendizaje
             </h2>
-            <span className="pa-welcome-roadmap-meta">3 módulos · 10 sesiones · 400 min</span>
+            <span className="pa-welcome-roadmap-meta">3 bloques · 10 etapas · Principiante → Profesional</span>
           </div>
 
           <div className="pa-welcome-pillars">
@@ -196,9 +196,7 @@ export function WelcomeView({
                 <div key={mod.id} className="pa-welcome-pillar">
                   <div className="pa-welcome-pillar-top">
                     <span className="pa-welcome-pillar-num">0{idx + 1}</span>
-                    <span className="pa-welcome-pillar-range">
-                      {shortRange} · {mod.stageIds.length * 40} min
-                    </span>
+                    <span className="pa-welcome-pillar-range">{shortRange}</span>
                   </div>
                   <h3 className="pa-welcome-pillar-title">{mod.title}</h3>
                   <p className="pa-welcome-pillar-desc">{mod.subtitle}</p>

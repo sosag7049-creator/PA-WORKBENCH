@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Clock } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Layers } from 'lucide-react';
 import { CURRICULUM_STAGES } from '../data/curriculum';
 import { COURSE_MODULES, STAGE_ICONS, type CourseModuleGroup } from '../data/stageMeta';
 import type { StageId } from '../types';
@@ -26,15 +26,15 @@ export function ClassesHubView({
   return (
     <div className="pa-classes">
       <header className="pa-classes-header">
-        <h1 className="pa-classes-title">Plan de Clases</h1>
+        <h1 className="pa-classes-title">Etapas del Recorrido</h1>
         <span className="pa-classes-meta">
-          <Clock size={14} aria-hidden="true" />
-          {totalDone}/{CURRICULUM_STAGES.length} sesiones · 40 min c/u
+          <Layers size={14} aria-hidden="true" />
+          {totalDone}/{CURRICULUM_STAGES.length} etapas · Principiante → Profesional
         </span>
       </header>
 
-      {/* Module Selector Tabs */}
-      <div className="pa-classes-tabs" role="tablist" aria-label="Módulos del curso">
+      {/* Block Selector Tabs */}
+      <div className="pa-classes-tabs" role="tablist" aria-label="Bloques temáticos">
         {COURSE_MODULES.map((mod, idx) => {
           const doneCount = mod.stageIds.filter((id) => completedSet.has(id)).length;
           const isModDone = doneCount === mod.stageIds.length;
@@ -60,13 +60,12 @@ export function ClassesHubView({
         })}
       </div>
 
-      {/* Precision Syllabus Sheet */}
+      {/* Stage List Sheet */}
       <section className="pa-classes-sheet" aria-label={activeModule.title}>
         <div className="pa-classes-sheet-head">
           <p className="pa-classes-sheet-sub">{activeModule.subtitle}</p>
           <span className="pa-classes-sheet-dur">
-            <Clock size={13} aria-hidden="true" />
-            {moduleStages.length} × 40 min ({moduleStages.length * 40} min)
+            {moduleStages.length} etapas · 3 niveles de profundidad
           </span>
         </div>
 
@@ -91,7 +90,7 @@ export function ClassesHubView({
                       <StageIcon size={12} aria-hidden="true" />
                       {stage.percentStart}% → {stage.percentEnd}%
                     </span>
-                    <span className="pa-classes-pill">40 min</span>
+                    <span className="pa-classes-pill">Principiante · Técnico · Profesional</span>
                     {done && (
                       <span className="pa-classes-pill is-done">
                         <CheckCircle2 size={12} aria-hidden="true" /> Completada
@@ -108,16 +107,16 @@ export function ClassesHubView({
                   <button
                     type="button"
                     className="pa-classes-btn"
-                    onClick={() => onOpenStage(stage.id, 'theory')}
+                    onClick={() => onOpenStage(stage.id, 'lab')}
                   >
-                    Teoría
+                    Laboratorio
                   </button>
                   <button
                     type="button"
                     className={`pa-classes-btn ${isNext ? 'is-primary' : ''}`}
-                    onClick={() => onOpenStage(stage.id, 'lab')}
+                    onClick={() => onOpenStage(stage.id, 'theory')}
                   >
-                    Abrir Lab <ArrowRight size={13} aria-hidden="true" />
+                    Estudiar <ArrowRight size={13} aria-hidden="true" />
                   </button>
                 </div>
               </article>

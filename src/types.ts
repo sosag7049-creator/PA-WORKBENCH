@@ -10,11 +10,15 @@ export type StageId =
   | 'buses-gpu'
   | 'pc-builder';
 
+export type MasteryLevel = 'beginner' | 'technical' | 'professional';
+
 export interface ConceptBlock {
   title: string;
-  explanation: string;
-  analogy: string;
+  beginner: string;
+  technical: string;
+  professional: string;
   keyPoints: string[];
+  pitfall?: string;
 }
 
 export interface QuizQuestion {
@@ -23,42 +27,6 @@ export interface QuizQuestion {
   options: string[];
   correctIndex: number;
   explanation: string;
-}
-
-export interface TeacherReadingSection {
-  heading: string;
-  readAloud: string;
-  deepTechNote: string;
-}
-
-export interface ClassTimelineStep {
-  minuteRange: string;
-  phase: string;
-  activity: string;
-}
-
-export interface LiveChallenge {
-  title: string;
-  task: string;
-  expectedAnswer: string;
-}
-
-export interface TeacherFaq {
-  question: string;
-  answer: string;
-}
-
-export interface TeacherRichContent {
-  readingSections: TeacherReadingSection[];
-  commonMistake: string;
-  hardFaqs: TeacherFaq[];
-  classTimeline: ClassTimelineStep[];
-  liveChallenges: LiveChallenge[];
-}
-
-export interface TeacherGuide {
-  estimatedMinutes: number;
-  objectives: string[];
 }
 
 export interface StageData {
@@ -74,5 +42,4 @@ export interface StageData {
   summary: string;
   concepts: ConceptBlock[];
   quiz: QuizQuestion[];
-  teacher: TeacherGuide;
 }

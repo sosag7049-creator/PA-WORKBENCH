@@ -4,7 +4,6 @@ import {
   Box,
   Check,
   ChevronRight,
-  Clock,
   RotateCw,
   Wrench,
 } from 'lucide-react';
@@ -47,23 +46,13 @@ export function CourseMapView({
   const nextPending = CURRICULUM_STAGES.find((s) => !completedSet.has(s.id)) ?? null;
   const NextIcon = nextPending ? STAGE_ICONS[nextPending.id] : Wrench;
 
-  const totalMinutes = CURRICULUM_STAGES.reduce(
-    (acc, st) => acc + (st.teacher?.estimatedMinutes ?? 40),
-    0
-  );
-  const completedMinutes = completedValidStages.reduce(
-    (acc, st) => acc + (st.teacher?.estimatedMinutes ?? 40),
-    0
-  );
-  const remainingMinutes = Math.max(0, totalMinutes - completedMinutes);
-
   const handlePrimaryAction = () => {
     if (isComplete) {
       onOpenTechMode();
       return;
     }
     if (nextPending) {
-      onOpenStage(nextPending.id, 'lab');
+      onOpenStage(nextPending.id, 'theory');
     }
   };
 
@@ -86,10 +75,10 @@ export function CourseMapView({
     <div className="pa-dashboard">
       <header className="pa-dash-header">
         <div className="pa-dash-title-group">
-          <h1 className="pa-dash-title">Arquitectura de PC</h1>
+          <h1 className="pa-dash-title">Teoría de la Computación y Arquitectura de PC</h1>
           {completedCount === 0 && (
             <p className="pa-dash-subtitle">
-              10 sesiones prácticas de 40 min con laboratorio 3D, fundamentos técnicos y comprobación.
+              10 etapas progresivas de nivel principiante a profesional con laboratorio interactivo 3D/2D y diagnóstico técnico.
             </p>
           )}
         </div>
@@ -105,8 +94,8 @@ export function CourseMapView({
               {isComplete
                 ? 'Practicar Diagnóstico'
                 : completedCount === 0
-                  ? 'Iniciar Clase 01 · Lab'
-                  : `Continuar Clase ${String(nextPending!.order).padStart(2, '0')} · Lab`}
+                  ? 'Comenzar Etapa 01'
+                  : `Continuar Etapa ${String(nextPending!.order).padStart(2, '0')}`}
             </span>
             <ArrowRight size={15} aria-hidden="true" />
           </button>
@@ -118,10 +107,10 @@ export function CourseMapView({
           <section className="pa-dash-sheet" aria-labelledby="dash-modules-heading">
             <div className="pa-dash-sheet-head">
               <h2 id="dash-modules-heading" className="pa-dash-sheet-title">
-                Módulos
+                Bloques del recorrido
               </h2>
               <span className="pa-dash-sheet-meta">
-                {completedCount} de {totalCount} sesiones
+                {completedCount} de {totalCount} etapas
               </span>
             </div>
 
@@ -129,10 +118,6 @@ export function CourseMapView({
               {COURSE_MODULES.map((mod, idx) => {
                 const doneCount = mod.stageIds.filter((id) => completedSet.has(id)).length;
                 const isModDone = doneCount === mod.stageIds.length;
-                const modMin = mod.stageIds.reduce((sum, id) => {
-                  const st = CURRICULUM_STAGES.find((c) => c.id === id);
-                  return sum + (st?.teacher?.estimatedMinutes ?? 40);
-                }, 0);
                 const shortRange = mod.rangeLabel.includes('·')
                   ? mod.rangeLabel.split('·')[1].trim()
                   : mod.rangeLabel;
@@ -166,17 +151,13 @@ export function CourseMapView({
                           })}
                         </div>
                         <span className="pa-dash-meta-tag">{shortRange}</span>
-                        <span className="pa-dash-meta-tag">
-                          <Clock size={12} aria-hidden="true" />
-                          {modMin} min
-                        </span>
                       </div>
                     </div>
 
                     <div className="pa-dash-module-right">
                       <span
                         className={`pa-dash-fraction ${isModDone ? 'is-done' : ''}`}
-                        aria-label={`${doneCount} de ${mod.stageIds.length} sesiones completadas`}
+                        aria-label={`${doneCount} de ${mod.stageIds.length} etapas completadas`}
                       >
                         {doneCount}/{mod.stageIds.length}
                       </span>
@@ -193,10 +174,10 @@ export function CourseMapView({
           <section className="pa-dash-sheet" aria-labelledby="dash-progress-heading">
             <div className="pa-dash-sheet-head">
               <h2 id="dash-progress-heading" className="pa-dash-sheet-title">
-                Progreso
+                Progreso por etapa
               </h2>
               <span className="pa-dash-sheet-meta">
-                {isComplete ? 'Programa completo' : `${remainingMinutes} min restantes`}
+                {isComplete ? 'Recorrido completo' : 'Principiante → Profesional'}
               </span>
             </div>
 
@@ -204,14 +185,14 @@ export function CourseMapView({
               <div className="pa-dash-kpi-row">
                 <span className="pa-dash-percent">{totalPercent}%</span>
                 <span className="pa-dash-minutes">
-                  {completedCount}/{totalCount} sesiones
+                  {completedCount}/{totalCount} etapas
                 </span>
               </div>
 
               <div
                 className="pa-dash-progress-track"
                 role="progressbar"
-                aria-label="Avance total del programa"
+                aria-label="Avance total del recorrido"
                 aria-valuenow={totalPercent}
                 aria-valuemin={0}
                 aria-valuemax={100}
@@ -225,7 +206,7 @@ export function CourseMapView({
               <div
                 className="pa-dash-sessions-grid"
                 role="group"
-                aria-label="Acceso directo a sesiones 01 a 10"
+                aria-label="Acceso directo a etapas 01 a 10"
               >
                 {CURRICULUM_STAGES.map((st) => {
                   const isDone = completedSet.has(st.id);
@@ -236,9 +217,9 @@ export function CourseMapView({
                       key={st.id}
                       type="button"
                       className={`pa-dash-session-btn ${isDone ? 'is-done' : isNext ? 'is-next' : ''}`}
-                      onClick={() => onOpenStage(st.id, 'lab')}
-                      title={`Clase ${String(st.order).padStart(2, '0')}: ${st.humanTitle} (${stateLabel})`}
-                      aria-label={`Clase ${st.order}: ${st.humanTitle} — ${stateLabel}`}
+                      onClick={() => onOpenStage(st.id, 'theory')}
+                      title={`Etapa ${String(st.order).padStart(2, '0')}: ${st.humanTitle} (${stateLabel})`}
+                      aria-label={`Etapa ${st.order}: ${st.humanTitle} — ${stateLabel}`}
                       aria-current={isNext ? 'step' : undefined}
                     >
                       {isDone && <Check size={11} aria-hidden="true" />}
@@ -266,21 +247,21 @@ export function CourseMapView({
               <div className="pa-dash-next-row">
                 <div className="pa-dash-next-meta">
                   <div className="pa-dash-next-label">
-                    {isComplete ? 'Recorrido finalizado' : 'Próxima sesión'}
+                    {isComplete ? 'Recorrido finalizado' : 'Próxima etapa'}
                   </div>
                   <div className="pa-dash-next-title">
                     {isComplete
-                      ? '10 de 10 sesiones completadas'
-                      : `${String(nextPending!.order).padStart(2, '0')} · ${nextPending!.humanTitle}`}
+                      ? '10 de 10 etapas completadas'
+                      : `${String(nextPending!.order).padStart(2, '0')} · ${nextPending!.shortTitle}`}
                   </div>
                 </div>
                 {nextPending && (
                   <button
                     type="button"
                     className="pa-dash-btn-secondary"
-                    onClick={() => onOpenStage(nextPending.id, 'theory')}
+                    onClick={() => onOpenStage(nextPending.id, 'lab')}
                   >
-                    Ver teoría
+                    Abrir Lab
                   </button>
                 )}
               </div>
