@@ -181,9 +181,9 @@
   .pa-classes-row {
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr) auto;
-    gap: 16px;
+    gap: 20px;
     align-items: center;
-    padding: 18px 20px;
+    padding: 22px 24px;
     transition: background-color 160ms ease-out;
   }
 
@@ -227,7 +227,7 @@
     align-items: center;
     gap: 8px;
     flex-wrap: wrap;
-    margin-block-end: 5px;
+    margin-block-end: 8px;
   }
 
   .pa-classes-pill {
@@ -261,17 +261,18 @@
 
   .pa-classes-row-title {
     font-family: var(--cls-font-mono);
-    font-size: 0.98rem;
+    font-size: 1rem;
     font-weight: 600;
     letter-spacing: -0.015em;
     color: var(--text-primary);
-    margin-block-end: 3px;
+    margin-block-end: 6px;
+    line-height: 1.35;
   }
 
   .pa-classes-row-desc {
-    font-size: 0.87rem;
+    font-size: 0.9rem;
     color: var(--text-secondary);
-    line-height: 1.46;
+    line-height: 1.6;
     max-width: 62ch;
   }
 

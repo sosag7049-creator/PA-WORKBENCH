@@ -118,7 +118,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 20px;
   }
 
   /* Sliding Active Highlight Pill (glides smoothly without bounce) */
@@ -144,12 +144,12 @@
     font-family: var(--font-mono);
     font-size: 0.76rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
     color: var(--text-muted);
-    padding: 2px 14px 4px;
+    padding: 2px 14px 6px;
     white-space: nowrap;
     overflow: hidden;
-    height: 22px;
+    height: 24px;
     opacity: 0;
     transition: opacity 100ms ease-out;
   }

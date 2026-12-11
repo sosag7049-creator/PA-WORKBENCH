@@ -1,10 +1,10 @@
 @layer components {
-  /* PA Workbench — Consola Docente & Aula en Vivo (.pa-teacher) · P1 Light + JetBrains Mono */
+  /* PA Workbench — Panel de Mentor (.pa-teacher) · P1 Light + JetBrains Mono */
   .pa-teacher {
     --tc-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 24px;
     min-width: 0;
   }
 
@@ -14,7 +14,7 @@
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    padding-block-end: 18px;
+    padding-block-end: 20px;
     border-block-end: 1px solid var(--border-subtle);
   }
 
@@ -23,14 +23,14 @@
     font-size: clamp(1.36rem, 1.12rem + 0.85vw, 1.72rem);
     font-weight: 700;
     letter-spacing: -0.025em;
-    line-height: 1.2;
+    line-height: 1.22;
     color: var(--text-primary);
   }
 
   .pa-teacher-actions {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
   }
 
@@ -38,17 +38,17 @@
   .pa-teacher-kpis {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
+    gap: 14px;
   }
 
   .pa-teacher-kpi {
     background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
-    border-radius: 9px;
-    padding: 14px 16px;
+    border-radius: 10px;
+    padding: 18px 20px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 8px;
     box-shadow: var(--shadow-card);
   }
 
@@ -62,9 +62,9 @@
   .pa-teacher-kpi-val {
     font-family: var(--tc-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 1.48rem;
+    font-size: 1.52rem;
     font-weight: 700;
-    line-height: 1.1;
+    line-height: 1.15;
     color: var(--text-primary);
   }
 
@@ -77,157 +77,9 @@
   }
 
   .pa-teacher-kpi-sub {
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-  }
-
-  /* Classroom Live Table Controls */
-  .pa-teacher-toolbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding-top: 4px;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .pa-teacher-search {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-block-size: 38px;
-    padding: 0 10px;
-    border-radius: 7px;
-    border: 1px solid var(--border-strong);
-    background: var(--bg-inset);
-    color: var(--text-muted);
-    flex: 1 1 200px;
-    max-width: 280px;
-  }
-
-  .pa-teacher-search:focus-within {
-    border-color: var(--accent-data);
-    box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent-data) 18%, transparent);
-  }
-
-  .pa-teacher-search input {
-    border: none;
-    outline: none;
-    background: transparent;
-    color: var(--text-primary);
-    font-size: 0.84rem;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .pa-teacher-filters {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px;
-    border-radius: 7px;
-    background: var(--bg-inset);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .pa-teacher-filter-btn {
-    border: none;
-    background: transparent;
-    color: var(--text-secondary);
-    font-family: var(--tc-mono);
-    font-size: 0.76rem;
-    font-weight: 600;
-    padding: 5px 10px;
-    border-radius: 5px;
-    cursor: pointer;
-    transition: background-color 150ms ease-out, color 150ms ease-out;
-  }
-
-  .pa-teacher-filter-btn:hover {
-    color: var(--text-primary);
-  }
-
-  .pa-teacher-filter-btn.is-active {
-    background: var(--bg-surface);
-    color: var(--text-primary);
-    box-shadow: var(--shadow-card);
-  }
-
-  .pa-teacher-sort-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    border: none;
-    background: transparent;
-    padding: 0;
-    color: inherit;
-    font: inherit;
-    letter-spacing: inherit;
-    text-transform: inherit;
-    cursor: pointer;
-  }
-
-  .pa-teacher-sort-btn:hover {
-    color: var(--text-primary);
-  }
-
-  .pa-teacher-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.84rem;
-  }
-
-  .pa-teacher-table th {
-    text-align: left;
-    padding: 10px 12px;
-    font-family: var(--tc-mono);
-    font-size: 0.76rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    background: var(--bg-elevated);
-    border-block: 1px solid var(--border-subtle);
-    white-space: nowrap;
-  }
-
-  .pa-teacher-table td {
-    padding: 10px 12px;
-    border-block-end: 1px solid var(--border-subtle);
-    vertical-align: middle;
-  }
-
-  .pa-teacher-table tbody tr:hover {
-    background: var(--bg-hover);
-  }
-
-  .pa-teacher-bar {
-    width: 78px;
-    height: 6px;
-    border-radius: 3px;
-    background: var(--bg-inset);
-    border: 1px solid var(--border-subtle);
-    overflow: hidden;
-    flex-shrink: 0;
-  }
-
-  .pa-teacher-bar-fill {
-    height: 100%;
-    background: var(--accent-mem);
-    border-radius: 2px;
-  }
-
-  .pa-teacher-broadcast-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 9px 12px;
-    border-radius: 7px;
-    border: 1px solid color-mix(in oklab, var(--accent-data) 35%, transparent);
-    background: color-mix(in oklab, var(--accent-data) 7%, var(--bg-surface));
     font-size: 0.82rem;
-    color: var(--text-primary);
+    color: var(--text-secondary);
+    line-height: 1.4;
   }
 
   @media (max-width: 860px) {

@@ -63,24 +63,24 @@
 
   /* Animated idle loop (strictly opt-in under prefers-reduced-motion: no-preference) */
   @media (prefers-reduced-motion: no-preference) {
-    .pa-bit-btn:not(.is-paused) .pa-bit-body {
+    .pa-bit-btn .pa-bit-body {
       animation: bitBounce 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
     }
 
-    .pa-bit-btn:not(.is-paused) .pa-bit-shadow {
+    .pa-bit-btn .pa-bit-shadow {
       animation: bitShadow 1.15s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
     }
 
-    .pa-bit-btn:not(.is-paused) .pa-bit-arm-wave {
+    .pa-bit-btn .pa-bit-arm-wave {
       animation: bitWave 0.72s ease-in-out infinite;
     }
 
-    .pa-bit-btn:not(.is-paused) .pa-bit-eye-lid {
+    .pa-bit-btn .pa-bit-eye-lid {
       animation: bitBlink 4.2s ease-in-out infinite;
     }
 
     /* Faster, perkier wave on hover */
-    .pa-bit-btn:not(.is-paused):hover .pa-bit-arm-wave {
+    .pa-bit-btn:hover .pa-bit-arm-wave {
       animation-duration: 0.42s;
     }
 
@@ -185,14 +185,14 @@
 
   /* Sidebar Companion Card (.pa-bit-dock) */
   .pa-bit-dock {
-    margin: 6px 8px 4px;
-    padding: 8px 10px;
-    border-radius: 9px;
+    margin: 8px 10px 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
     border: 1px solid var(--border-subtle);
     background: var(--bg-canvas);
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     overflow: hidden;
     transition: padding 240ms ease-out, gap 240ms ease-out;
   }
@@ -211,7 +211,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 4px;
     opacity: 0;
     transition: opacity 100ms ease-out;
   }
@@ -225,54 +225,22 @@
     display: none;
   }
 
-  .pa-bit-dock-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 6px;
-  }
-
   .pa-bit-dock-name {
     font-family: 'JetBrains Mono', var(--font-mono);
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     font-weight: 700;
+    letter-spacing: 0.01em;
     color: var(--text-primary);
     white-space: nowrap;
   }
 
   .pa-bit-dock-tip {
-    font-size: 0.76rem;
-    line-height: 1.32;
+    font-size: 0.78rem;
+    line-height: 1.44;
     color: var(--text-secondary);
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
-  }
-
-  .pa-bit-pause-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 5px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-muted);
-    cursor: pointer;
-    flex-shrink: 0;
-    transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
-  }
-
-  .pa-bit-pause-btn:hover {
-    background: var(--bg-elevated);
-    border-color: var(--border-strong);
-    color: var(--text-primary);
-  }
-
-  .pa-bit-pause-btn:focus-visible {
-    outline: 2px solid var(--accent-data);
-    outline-offset: 1px;
   }
 }

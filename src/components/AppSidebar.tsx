@@ -8,15 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  Award,
   BookMarked,
   BookOpen,
   Box,
-  Compass,
   Database,
   Home,
-  Pause,
-  Play,
   RotateCw,
   Volume2,
   VolumeX,
@@ -52,14 +48,12 @@ export type SidebarRouteId =
   | 'studio3d'
   | 'tech'
   | 'flashcards'
-  | 'glossary'
-  | 'certificate';
+  | 'glossary';
 
 interface SidebarNavItem {
   id: SidebarRouteId;
   label: string;
   badge?: string;
-  badgeSuccess?: boolean;
   icon: ReactNode;
 }
 
@@ -74,17 +68,14 @@ export interface AppSidebarProps {
   activeId: SidebarRouteId;
   expanded: boolean;
   mobileOpen: boolean;
-  teacherMode: boolean;
+  mentorMode: boolean;
   totalPercent: number;
   muted: boolean;
-  bitPaused?: boolean;
   onSelect: (id: SidebarRouteId) => void;
   onToggleExpanded: () => void;
   onCloseMobile: () => void;
   onToggleMute: () => void;
-  onToggleBitPaused?: () => void;
   onOpenBackup: () => void;
-  onOpenWelcome?: () => void;
 }
 
 const TOOLTIP_DELAY = 400;
@@ -113,17 +104,14 @@ export function AppSidebar({
   activeId,
   expanded,
   mobileOpen,
-  teacherMode,
+  mentorMode,
   totalPercent,
   muted,
-  bitPaused = false,
   onSelect,
   onToggleExpanded,
   onCloseMobile,
   onToggleMute,
-  onToggleBitPaused,
   onOpenBackup,
-  onOpenWelcome,
 }: AppSidebarProps) {
   const [bitTipIdx, setBitTipIdx] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -150,7 +138,7 @@ export function AppSidebar({
       items: [
         {
           id: 'home',
-          label: teacherMode ? 'Consola Docente' : 'Resumen',
+          label: mentorMode ? 'Panel de Mentor' : 'Resumen',
           icon: <Home size={18} strokeWidth={1.75} aria-hidden="true" />,
         },
         {
@@ -196,19 +184,6 @@ export function AppSidebar({
         },
       ],
     },
-    {
-      id: 'eval',
-      title: 'Evaluación',
-      items: [
-        {
-          id: 'certificate',
-          label: 'Certificado',
-          badge: `${totalPercent}%`,
-          badgeSuccess: totalPercent === 100,
-          icon: <Award size={18} strokeWidth={1.75} aria-hidden="true" />,
-        },
-      ],
-    },
   ];
 
   // Clear pending tooltip timers on unmount
@@ -236,7 +211,7 @@ export function AppSidebar({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onToggleExpanded, onCloseMobile, mobileOpen]);
 
-  // Measure sliding active pill position relative to nav body (locked to activeId changes)
+  // Measure sliding active pill position relative to nav body
   const measureActive = useCallback(() => {
     const container = navBodyRef.current;
     const activeBtn = itemRefs.current[activeId];
@@ -283,7 +258,6 @@ export function AppSidebar({
     [expanded, mobileOpen]
   );
 
-  // Mobile drawer always displays full labels
   const labelsVisible = expanded || mobileOpen;
 
   return (
@@ -385,9 +359,7 @@ export function AppSidebar({
                             {item.label}
                           </span>
                           {item.badge && (
-                            <span
-                              className={`pa-sb-badge ${item.badgeSuccess ? 'is-success' : ''} ${labelsVisible ? 'is-visible' : ''}`}
-                            >
+                            <span className={`pa-sb-badge ${labelsVisible ? 'is-visible' : ''}`}>
                               {item.badge}
                             </span>
                           )}
@@ -412,55 +384,17 @@ export function AppSidebar({
         >
           <BitMascot
             size={labelsVisible ? 44 : 40}
-            paused={bitPaused}
             onPoke={() => setBitTipIdx((i) => (i + 1) % BIT_HARDWARE_TIPS.length)}
-            title="Bit · Clic para cambiar consejo técnico"
+            title="Bit · Micro-CPU"
           />
           <div className={`pa-bit-dock-info ${labelsVisible ? 'is-visible' : ''}`}>
-            <div className="pa-bit-dock-head">
-              <span className="pa-bit-dock-name">Bit · CPU</span>
-              {onToggleBitPaused && (
-                <button
-                  type="button"
-                  className="pa-bit-pause-btn"
-                  onClick={onToggleBitPaused}
-                  aria-label={bitPaused ? 'Reanudar animación de Bit' : 'Pausar animación de Bit'}
-                  title={bitPaused ? 'Reanudar animación' : 'Pausar animación'}
-                >
-                  {bitPaused ? <Play size={11} aria-hidden="true" /> : <Pause size={11} aria-hidden="true" />}
-                </button>
-              )}
-            </div>
+            <span className="pa-bit-dock-name">Bit · CPU</span>
             <span className="pa-bit-dock-tip">{BIT_HARDWARE_TIPS[bitTipIdx]}</span>
           </div>
         </div>
 
-        {/* Utility Footer (Welcome + Audio + Backup) */}
+        {/* Utility Footer (Audio + Local Backup) */}
         <div className="pa-sb-footer">
-          {onOpenWelcome && (
-            <button
-              type="button"
-              className="pa-sb-util"
-              onClick={onOpenWelcome}
-              aria-label="Ver pantalla de presentación"
-              onPointerEnter={(e) => {
-                if (e.pointerType !== 'touch') {
-                  showTip('Presentación', e.currentTarget, false);
-                }
-              }}
-              onFocus={(e) => {
-                if (e.currentTarget.matches(':focus-visible')) {
-                  showTip('Presentación', e.currentTarget, true);
-                }
-              }}
-              onBlur={hideTip}
-            >
-              <span className="pa-sb-icon">
-                <Compass size={17} strokeWidth={1.75} aria-hidden="true" />
-              </span>
-              <span className={`pa-sb-label ${labelsVisible ? 'is-visible' : ''}`}>Presentación</span>
-            </button>
-          )}
           <button
             type="button"
             className="pa-sb-util"
@@ -490,15 +424,15 @@ export function AppSidebar({
             type="button"
             className="pa-sb-util"
             onClick={onOpenBackup}
-            aria-label="Respaldo de progreso y opciones"
+            aria-label="Respaldo local de progreso"
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') {
-                showTip('Respaldo (.json)', e.currentTarget, false);
+                showTip('Respaldo local', e.currentTarget, false);
               }
             }}
             onFocus={(e) => {
               if (e.currentTarget.matches(':focus-visible')) {
-                showTip('Respaldo (.json)', e.currentTarget, true);
+                showTip('Respaldo local', e.currentTarget, true);
               }
             }}
             onBlur={hideTip}

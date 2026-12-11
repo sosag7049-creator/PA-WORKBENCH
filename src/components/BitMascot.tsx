@@ -3,17 +3,15 @@ import { playClick } from '../utils/soundFx';
 import './BitMascot.css';
 
 export const BIT_HARDWARE_TIPS = [
-  'Pulsa Ctrl+K para saltar a cualquier clase o falla.',
   'RAM Dual Channel: instala pares en A2 y B2.',
-  'Laptop ESD: desconecta la batería antes de RAM/SSD.',
+  'Laptop ESD: desconecta la batería antes de RAM o SSD.',
   'LEDs EZ-Debug: CPU → DRAM → VGA → BOOT.',
   'NVMe M.2 usa 4 carriles PCIe directos al CPU.',
-  'Presiona G en cualquier vista para abrir el Glosario.',
+  'Flujo térmico: aire fresco frontal, salida trasera.',
 ];
 
 interface BitMascotProps {
   size?: number;
-  paused?: boolean;
   interactive?: boolean;
   trackPointer?: boolean;
   initialHop?: boolean;
@@ -23,11 +21,10 @@ interface BitMascotProps {
 
 export function BitMascot({
   size = 64,
-  paused = false,
   interactive = true,
   trackPointer = true,
   initialHop = false,
-  title = 'Bit · Micro-CPU de PA Workbench (clic para saludar)',
+  title = 'Bit · Micro-CPU',
   onPoke,
 }: BitMascotProps) {
   const btnRef = useRef<HTMLButtonElement | null>(null);
@@ -40,9 +37,9 @@ export function BitMascot({
     return () => window.clearTimeout(t);
   }, [hopping]);
 
-  // Subtle cartoon pupil tracking (clamped ±2.2px, disabled when paused or reduced motion)
+  // Subtle cartoon pupil tracking (clamped ±2.2px, disabled under reduced motion)
   useEffect(() => {
-    if (!trackPointer || paused) return;
+    if (!trackPointer) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduced) return;
 
@@ -64,7 +61,7 @@ export function BitMascot({
 
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => window.removeEventListener('pointermove', onMove);
-  }, [trackPointer, paused]);
+  }, [trackPointer]);
 
   const handleClick = () => {
     if (!interactive) return;
@@ -261,7 +258,7 @@ export function BitMascot({
 
   if (!interactive) {
     return (
-      <span className={`pa-bit-btn ${paused ? 'is-paused' : ''} ${hopping ? 'is-hopping' : ''}`}>
+      <span className={`pa-bit-btn ${hopping ? 'is-hopping' : ''}`}>
         {svgContent}
       </span>
     );
@@ -271,7 +268,7 @@ export function BitMascot({
     <button
       ref={btnRef}
       type="button"
-      className={`pa-bit-btn ${paused ? 'is-paused' : ''} ${hopping ? 'is-hopping' : ''}`}
+      className={`pa-bit-btn ${hopping ? 'is-hopping' : ''}`}
       onClick={handleClick}
       title={title}
       aria-label={title}

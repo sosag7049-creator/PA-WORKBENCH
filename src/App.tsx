@@ -2,19 +2,16 @@ import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from 
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   BookOpen,
   Box,
   CheckCircle2,
   Clock,
-  Cloud,
-  CloudOff,
-  Copy,
+  Compass,
+  Database,
   Download,
   Eye,
   EyeOff,
   FlaskConical,
-  GraduationCap,
   HelpCircle,
   Laptop,
   Layers,
@@ -23,11 +20,7 @@ import {
   Pause,
   PenTool,
   Play,
-  Radio,
-  RefreshCw,
   RotateCcw,
-  Search,
-  Send,
   Upload,
   User,
   X,
@@ -53,31 +46,11 @@ import { CourseMapView } from './components/CourseMapView';
 import { ClassesHubView } from './components/ClassesHubView';
 import { GlossaryView } from './components/GlossaryView';
 import { TheorySlides } from './components/TheorySlides';
-import { CertificateView } from './components/CertificateView';
 import { FlashcardsView } from './components/FlashcardsView';
 import { AppSidebar, SidebarToggleIcon, type SidebarRouteId } from './components/AppSidebar';
-import { CommandPalette } from './components/CommandPalette';
 import { WelcomeView } from './components/WelcomeView';
 import type { Flow3DMode, Part3DId } from './components/three/pcParts3D';
 import { playClick, playSuccess, setSoundMuted } from './utils/soundFx';
-import {
-  CLASSROOM_CODE_STORAGE_KEY,
-  CLOUD_ROOM_STORAGE_KEY,
-  broadcastClassroomView,
-  buildClassShareUrl,
-  buildShareUrl,
-  fetchClassroomBroadcast,
-  generateClassCode,
-  generateRoomCode,
-  getOrCreateStudentUid,
-  isValidRoomCode,
-  normalizeRoomCode,
-  pullCloudRoom,
-  pushCloudRoom,
-  reportClassroomProgress,
-  type ClassroomBroadcast,
-  type CloudSyncStatus,
-} from './utils/cloudSync';
 
 const Pc3DViewer = lazy(() =>
   import('./components/three/Pc3DViewer').then((m) => ({ default: m.Pc3DViewer }))
@@ -106,15 +79,13 @@ function Studio3DFallback({ label = 'Cargando motor WebGL 3D...' }: { label?: st
 
 type ViewTab = 'lab' | 'theory' | 'quiz';
 type VisualDimension = '3d' | '2d';
-type MainRoute = 'home' | 'classes' | 'stage' | 'studio3d' | 'flashcards' | 'tech' | 'glossary' | 'certificate';
+type MainRoute = 'home' | 'classes' | 'stage' | 'studio3d' | 'flashcards' | 'tech' | 'glossary';
 type ThemeMode = 'light';
 
 interface PersistedState {
-  studentName: string;
   theme: ThemeMode;
   muted: boolean;
   completedStages: StageId[];
-  finalExamScore: number | null;
   solvedDiagnostics: string[];
   completed3DTasks: string[];
   teacherNotes: Record<string, string>;
@@ -128,11 +99,9 @@ function loadProgress(): PersistedState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
       return {
-        studentName: '',
         theme: 'light',
         muted: false,
         completedStages: [],
-        finalExamScore: null,
         solvedDiagnostics: [],
         completed3DTasks: [],
         teacherNotes: {},
@@ -142,11 +111,9 @@ function loadProgress(): PersistedState {
     const parsed = JSON.parse(raw) as Partial<PersistedState>;
     const validIds = new Set(CURRICULUM_STAGES.map((s) => s.id));
     return {
-      studentName: parsed.studentName ?? '',
       theme: 'light',
       muted: Boolean(parsed.muted),
       completedStages: (parsed.completedStages ?? []).filter((id) => validIds.has(id)),
-      finalExamScore: typeof parsed.finalExamScore === 'number' ? parsed.finalExamScore : null,
       solvedDiagnostics: Array.isArray(parsed.solvedDiagnostics)
         ? parsed.solvedDiagnostics.filter((id): id is string => typeof id === 'string')
         : [],
@@ -158,11 +125,9 @@ function loadProgress(): PersistedState {
     };
   } catch {
     return {
-      studentName: '',
       theme: 'light',
       muted: false,
       completedStages: [],
-      finalExamScore: null,
       solvedDiagnostics: [],
       completed3DTasks: [],
       teacherNotes: {},
@@ -217,7 +182,6 @@ const VALID_ROUTES = new Set<MainRoute>([
   'flashcards',
   'tech',
   'glossary',
-  'certificate',
 ]);
 
 function parseHashLocation(): { route: MainRoute; stageId?: StageId } {
@@ -235,43 +199,6 @@ function parseHashLocation(): { route: MainRoute; stageId?: StageId } {
   return { route: 'home' };
 }
 
-function getInitialCloudRoom(): string {
-  if (typeof window === 'undefined') return '';
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = normalizeRoomCode(params.get('sala') ?? '');
-    if (isValidRoomCode(fromUrl)) {
-      window.localStorage.setItem(CLOUD_ROOM_STORAGE_KEY, fromUrl);
-      const cleanUrl = `${window.location.pathname}${window.location.hash}`;
-      window.history.replaceState(null, '', cleanUrl);
-      return fromUrl;
-    }
-    const saved = normalizeRoomCode(window.localStorage.getItem(CLOUD_ROOM_STORAGE_KEY) ?? '');
-    return isValidRoomCode(saved) ? saved : '';
-  } catch {
-    return '';
-  }
-}
-
-function getInitialClassroomCode(): string {
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const fromUrl = normalizeRoomCode(params.get('clase') ?? '');
-    if (isValidRoomCode(fromUrl)) {
-      window.localStorage.setItem(CLASSROOM_CODE_STORAGE_KEY, fromUrl);
-      params.delete('clase');
-      const remaining = params.toString();
-      const cleanUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}${window.location.hash}`;
-      window.history.replaceState(null, '', cleanUrl);
-      return fromUrl;
-    }
-    const saved = normalizeRoomCode(window.localStorage.getItem(CLASSROOM_CODE_STORAGE_KEY) ?? '');
-    return isValidRoomCode(saved) ? saved : '';
-  } catch {
-    return '';
-  }
-}
-
 const WELCOMED_STORAGE_KEY = 'pa-workbench-welcomed-v1';
 
 function shouldShowInitialWelcome(initialProgress: PersistedState): boolean {
@@ -279,9 +206,6 @@ function shouldShowInitialWelcome(initialProgress: PersistedState): boolean {
   try {
     const hash = window.location.hash.replace(/^#/, '').trim();
     if (hash === 'welcome') return true;
-    // Deep links (?clase=, ?sala=, or specific #routes) skip welcome for zero classroom friction
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('clase') || params.has('sala')) return false;
     if (hash && hash !== 'home') return false;
     if (initialProgress.completedStages.length > 0) return false;
     return window.localStorage.getItem(WELCOMED_STORAGE_KEY) !== '1';
@@ -294,24 +218,6 @@ export function App() {
   const initialHash = parseHashLocation();
   const [progress, setProgress] = useState<PersistedState>(() => loadProgress());
   const [showWelcome, setShowWelcome] = useState<boolean>(() => shouldShowInitialWelcome(progress));
-  const [bitPaused, setBitPaused] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem('pa-workbench-bit-paused') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const toggleBitPaused = useCallback(() => {
-    setBitPaused((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem('pa-workbench-bit-paused', next ? '1' : '0');
-      } catch {
-        // Ignore storage errors
-      }
-      return next;
-    });
-  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
   const [route, setRoute] = useState<MainRoute>(initialHash.route);
@@ -326,38 +232,14 @@ export function App() {
   const [visualDim, setVisualDim] = useState<VisualDimension>(
     STAGE_3D_PRESETS[initialHash.stageId ?? 'anatomy'].defaultDim
   );
-  const [teacherMode, setTeacherMode] = useState<boolean>(false);
-  const [teacherScriptVisible, setTeacherScriptVisible] = useState<boolean>(true);
+  const [mentorMode, setMentorMode] = useState<boolean>(false);
+  const [mentorScriptVisible, setMentorScriptVisible] = useState<boolean>(true);
   const [whiteboardOpen, setWhiteboardOpen] = useState<boolean>(false);
   const [backupOpen, setBackupOpen] = useState<boolean>(false);
-  const [commandOpen, setCommandOpen] = useState<boolean>(false);
-  const [selectedDiagCaseId, setSelectedDiagCaseId] = useState<string | null>(null);
-  const [glossaryInitialQuery, setGlossaryInitialQuery] = useState<string>('');
   const [classTimerSec, setClassTimerSec] = useState<number>(40 * 60);
   const [classTimerRunning, setClassTimerRunning] = useState<boolean>(false);
-  const [followTeacher, setFollowTeacher] = useState<boolean>(true);
-  const lastBroadcastTsRef = useRef<number>(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
-
-  // Real-time Cloudflare D1 Cloud Sync & Live Classroom state
-  const [cloudRoom, setCloudRoom] = useState<string>(() => getInitialCloudRoom());
-  const [roomInput, setRoomInput] = useState<string>(() => getInitialCloudRoom());
-  const [classroomCode, setClassroomCode] = useState<string>(() => getInitialClassroomCode());
-  const [classInputModal, setClassInputModal] = useState<string>(() => getInitialClassroomCode());
-  const [isOnline, setIsOnline] = useState<boolean>(() =>
-    typeof navigator !== 'undefined' ? navigator.onLine : true
-  );
-  const [cloudStatus, setCloudStatus] = useState<CloudSyncStatus>(() =>
-    getInitialCloudRoom() ? 'syncing' : 'offline'
-  );
-  const [lastSyncTime, setLastSyncTime] = useState<string | null>(null);
-  const studentUidRef = useRef<string>(getOrCreateStudentUid());
-  const isApplyingRemoteRef = useRef<boolean>(false);
-  const lastRevisionRef = useRef<number>(0);
-  const hasHydratedRoomRef = useRef<boolean>(false);
-  const progressRef = useRef<PersistedState>(progress);
-  progressRef.current = progress;
 
   useEffect(() => {
     document.documentElement.dataset.theme = 'light';
@@ -375,7 +257,7 @@ export function App() {
     }
   }, [progress]);
 
-  // Keep URL hash in sync with current route & stage for browser refresh & back/forward
+  // Keep URL hash in sync with current route & stage
   useEffect(() => {
     if (showWelcome) return;
     const desiredHash = route === 'stage' ? `#stage/${activeStageId}` : `#${route}`;
@@ -402,236 +284,7 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const applyRemotePayload = (incoming: Partial<PersistedState>, revision?: number) => {
-    const validIds = new Set(CURRICULUM_STAGES.map((s) => s.id));
-    isApplyingRemoteRef.current = true;
-    if (typeof revision === 'number') {
-      lastRevisionRef.current = revision;
-    }
-    setProgress((prev) => ({
-      ...prev,
-      studentName: typeof incoming.studentName === 'string' ? incoming.studentName : prev.studentName,
-      theme: 'light',
-      muted: typeof incoming.muted === 'boolean' ? incoming.muted : prev.muted,
-      completedStages: Array.isArray(incoming.completedStages)
-        ? incoming.completedStages.filter((id) => validIds.has(id as StageId)) as StageId[]
-        : prev.completedStages,
-      finalExamScore: typeof incoming.finalExamScore === 'number' ? incoming.finalExamScore : null,
-      solvedDiagnostics: Array.isArray(incoming.solvedDiagnostics)
-        ? incoming.solvedDiagnostics.filter((id): id is string => typeof id === 'string')
-        : prev.solvedDiagnostics,
-      completed3DTasks: Array.isArray(incoming.completed3DTasks)
-        ? incoming.completed3DTasks.filter((id): id is string => typeof id === 'string')
-        : prev.completed3DTasks,
-      teacherNotes:
-        incoming.teacherNotes && typeof incoming.teacherNotes === 'object'
-          ? incoming.teacherNotes
-          : prev.teacherNotes,
-      checkedObjectives:
-        incoming.checkedObjectives && typeof incoming.checkedObjectives === 'object'
-          ? incoming.checkedObjectives
-          : prev.checkedObjectives,
-    }));
-    window.setTimeout(() => {
-      isApplyingRemoteRef.current = false;
-    }, 60);
-  };
-
-  const formatSyncClock = () =>
-    new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-
-  // Initial pull when connecting to a Cloud Room + 12s visibility-aware background polling
-  useEffect(() => {
-    if (!cloudRoom) {
-      setCloudStatus('offline');
-      hasHydratedRoomRef.current = false;
-      lastRevisionRef.current = 0;
-      return;
-    }
-
-    let cancelled = false;
-    hasHydratedRoomRef.current = false;
-
-    const initialSync = async () => {
-      setCloudStatus('syncing');
-      try {
-        const res = await pullCloudRoom(cloudRoom);
-        if (cancelled) return;
-        if (res.exists && res.data) {
-          applyRemotePayload(res.data as Partial<PersistedState>, res.revision ?? 1);
-          setLastSyncTime(formatSyncClock());
-          setCloudStatus('synced');
-        } else {
-          // Initialize brand-new cloud room with current local progress
-          const pushed = await pushCloudRoom(cloudRoom, progressRef.current);
-          if (cancelled) return;
-          lastRevisionRef.current = pushed.revision;
-          setLastSyncTime(formatSyncClock());
-          setCloudStatus('synced');
-        }
-        hasHydratedRoomRef.current = true;
-      } catch {
-        if (!cancelled) {
-          setCloudStatus('error');
-          hasHydratedRoomRef.current = true;
-        }
-      }
-    };
-
-    void initialSync();
-
-    const pollId = window.setInterval(async () => {
-      if (cancelled || document.hidden || !hasHydratedRoomRef.current) return;
-      const activeTag = (document.activeElement as HTMLElement | null)?.tagName;
-      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
-      try {
-        const res = await pullCloudRoom(cloudRoom);
-        if (cancelled || !res.exists || !res.data) return;
-        if (typeof res.revision === 'number' && res.revision > lastRevisionRef.current) {
-          applyRemotePayload(res.data as Partial<PersistedState>, res.revision);
-          setLastSyncTime(formatSyncClock());
-          setCloudStatus('synced');
-        }
-      } catch {
-        // Keep last state silently during transient offline polling
-      }
-    }, 12000);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(pollId);
-    };
-  }, [cloudRoom]);
-
-  // Debounced auto-push on local progress edits when connected to Cloud Room
-  useEffect(() => {
-    if (!cloudRoom || !hasHydratedRoomRef.current || isApplyingRemoteRef.current) return;
-    if (!isOnline) {
-      setCloudStatus('offline');
-      return;
-    }
-    setCloudStatus('syncing');
-    const timer = window.setTimeout(async () => {
-      try {
-        const pushed = await pushCloudRoom(cloudRoom, progress);
-        lastRevisionRef.current = pushed.revision;
-        setLastSyncTime(formatSyncClock());
-        setCloudStatus('synced');
-      } catch {
-        setCloudStatus('error');
-      }
-    }, 900);
-    return () => window.clearTimeout(timer);
-  }, [progress, cloudRoom, isOnline]);
-
-  // Network online/offline listeners (PWA offline resilience + auto-flush on reconnect)
-  useEffect(() => {
-    const onOnline = () => {
-      setIsOnline(true);
-      if (cloudRoom) {
-        void pushCloudRoom(cloudRoom, progressRef.current)
-          .then((res) => {
-            lastRevisionRef.current = res.revision;
-            setLastSyncTime(formatSyncClock());
-            setCloudStatus('synced');
-          })
-          .catch(() => setCloudStatus('error'));
-      }
-    };
-    const onOffline = () => {
-      setIsOnline(false);
-      if (cloudRoom) setCloudStatus('offline');
-    };
-    window.addEventListener('online', onOnline);
-    window.addEventListener('offline', onOffline);
-    return () => {
-      window.removeEventListener('online', onOnline);
-      window.removeEventListener('offline', onOffline);
-    };
-  }, [cloudRoom]);
-
-  // Live Classroom progress reporter (Student -> Teacher Roster in Cloudflare D1)
-  useEffect(() => {
-    if (!classroomCode || teacherMode || !isOnline) return;
-    const stageObj = CURRICULUM_STAGES.find((s) => s.id === activeStageId);
-    const currentStageLabel =
-      route === 'stage' && stageObj
-        ? `Clase ${String(stageObj.order).padStart(2, '0')} · ${stageObj.shortTitle}`
-        : route === 'studio3d'
-        ? `Estudio 3D · ${studioDevice === 'desktop' ? 'Torre ATX' : 'Laptop'}`
-        : route === 'tech'
-        ? 'Diagnóstico'
-        : route === 'flashcards'
-        ? 'Flashcards'
-        : route === 'certificate'
-        ? 'Certificado'
-        : route === 'classes'
-        ? 'Plan de Clases'
-        : 'Resumen';
-
-    const pct = CURRICULUM_STAGES.reduce((sum, st) => {
-      if (!progress.completedStages.includes(st.id)) return sum;
-      return sum + (st.percentEnd - st.percentStart);
-    }, 0);
-
-    const applyTeacherBroadcast = (b?: ClassroomBroadcast | null) => {
-      if (!b || !followTeacher || teacherMode) return;
-      if (b.updatedAt <= lastBroadcastTsRef.current) return;
-      lastBroadcastTsRef.current = b.updatedAt;
-      const validRoute = b.route as MainRoute;
-      if (validRoute === 'stage' && b.stageId) {
-        const st = CURRICULUM_STAGES.find((s) => s.id === b.stageId);
-        if (st) {
-          setActiveStageId(st.id);
-          setActiveTab(b.tab ?? 'lab');
-          setVisualDim(STAGE_3D_PRESETS[st.id].defaultDim);
-          setRoute('stage');
-          setToastMessage(`Docente sincronizó: ${b.label || st.humanTitle}`);
-          return;
-        }
-      }
-      if (['home', 'classes', 'studio3d', 'flashcards', 'tech', 'glossary', 'certificate'].includes(validRoute)) {
-        setRoute(validRoute);
-        setToastMessage(`Docente sincronizó: ${b.label || validRoute}`);
-      }
-    };
-
-    const sendReport = () => {
-      if (document.hidden) return;
-      void reportClassroomProgress(classroomCode, {
-        studentId: studentUidRef.current,
-        studentName: progress.studentName,
-        completedCount: progress.completedStages.length,
-        totalPercent: pct,
-        currentStage: currentStageLabel,
-        finalExamScore: progress.finalExamScore,
-        diagnosticsSolved: progress.solvedDiagnostics.length,
-      })
-        .then((res) => applyTeacherBroadcast(res.broadcast))
-        .catch(() => {
-          // Retry on next heartbeat
-        });
-    };
-
-    const debounceId = window.setTimeout(sendReport, 800);
-    const heartbeatId = window.setInterval(sendReport, 20_000);
-    const followId = followTeacher
-      ? window.setInterval(() => {
-          if (document.hidden) return;
-          void fetchClassroomBroadcast(classroomCode)
-            .then((res) => applyTeacherBroadcast(res.broadcast))
-            .catch(() => {});
-        }, 6_000)
-      : undefined;
-
-    return () => {
-      window.clearTimeout(debounceId);
-      window.clearInterval(heartbeatId);
-      if (followId !== undefined) window.clearInterval(followId);
-    };
-  }, [classroomCode, teacherMode, isOnline, route, activeStageId, studioDevice, progress, followTeacher]);
-
-  // 40-minute live session timer for Instructor Mode
+  // 40-minute live session timer for Mentor Mode
   useEffect(() => {
     if (!classTimerRunning) return;
     const id = window.setInterval(() => {
@@ -655,37 +308,15 @@ export function App() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setCommandOpen((o) => !o);
-        return;
-      }
-
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-
-      const key = e.key.toLowerCase();
-      if (key === 'escape') {
+      if (e.key === 'Escape') {
         setWhiteboardOpen(false);
         setBackupOpen(false);
-        setCommandOpen(false);
         setMobileNavOpen(false);
-      } else if (key === 'g') {
-        setRoute('glossary');
-      } else if (key === 'm') {
-        setTeacherMode((v) => !v);
-      } else if (key === 'p' && teacherMode) {
-        setWhiteboardOpen((v) => !v);
-      } else if (key === 's' && teacherMode) {
-        setTeacherScriptVisible((v) => !v);
-      } else if (key === 'h') {
-        setRoute('home');
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [teacherMode]);
+  }, []);
 
   const activeStage = CURRICULUM_STAGES.find((s) => s.id === activeStageId)!;
   const ActiveStageIcon = STAGE_ICONS[activeStage.id];
@@ -721,106 +352,6 @@ export function App() {
     setRoute(target);
   };
 
-  const connectCloudRoom = (rawCode: string) => {
-    const clean = normalizeRoomCode(rawCode);
-    if (!isValidRoomCode(clean)) {
-      setToastMessage('Usa un código de 4 a 24 letras/números (ej. ARCH-2026).');
-      return;
-    }
-    playSuccess();
-    try {
-      window.localStorage.setItem(CLOUD_ROOM_STORAGE_KEY, clean);
-    } catch {
-      // ignore
-    }
-    setRoomInput(clean);
-    setCloudRoom(clean);
-    setToastMessage(`Conectado a sala en la nube: ${clean}`);
-  };
-
-  const createNewCloudRoom = () => {
-    const fresh = generateRoomCode();
-    connectCloudRoom(fresh);
-  };
-
-  const disconnectCloudRoom = () => {
-    playClick();
-    try {
-      window.localStorage.removeItem(CLOUD_ROOM_STORAGE_KEY);
-    } catch {
-      // ignore
-    }
-    setCloudRoom('');
-    setCloudStatus('offline');
-    setLastSyncTime(null);
-    setToastMessage('Sincronización en la nube desconectada (modo local).');
-  };
-
-  const syncCloudNow = async () => {
-    if (!cloudRoom) return;
-    playClick();
-    setCloudStatus('syncing');
-    try {
-      const pushed = await pushCloudRoom(cloudRoom, progress);
-      lastRevisionRef.current = pushed.revision;
-      setLastSyncTime(formatSyncClock());
-      setCloudStatus('synced');
-      setToastMessage(`Sala ${cloudRoom} sincronizada en Cloudflare.`);
-    } catch {
-      setCloudStatus('error');
-      setToastMessage('No se pudo conectar con Cloudflare. Revisa tu conexión.');
-    }
-  };
-
-  const updateClassroomCode = (rawCode: string) => {
-    const clean = normalizeRoomCode(rawCode);
-    if (!clean) {
-      try {
-        window.localStorage.removeItem(CLASSROOM_CODE_STORAGE_KEY);
-      } catch {
-        // ignore
-      }
-      setClassroomCode('');
-      setClassInputModal('');
-      return;
-    }
-    if (!isValidRoomCode(clean)) {
-      setToastMessage('Usa 4 a 24 letras/números para el código de aula (ej. CLS-4B01).');
-      return;
-    }
-    try {
-      window.localStorage.setItem(CLASSROOM_CODE_STORAGE_KEY, clean);
-    } catch {
-      // ignore
-    }
-    setClassroomCode(clean);
-    setClassInputModal(clean);
-  };
-
-  const copyClassShareLink = async () => {
-    if (!classroomCode) return;
-    const url = buildClassShareUrl(classroomCode);
-    try {
-      await navigator.clipboard.writeText(url);
-      playSuccess();
-      setToastMessage('Enlace de aula (?clase=...) copiado.');
-    } catch {
-      setToastMessage(`Enlace de aula: ${url}`);
-    }
-  };
-
-  const copyCloudShareLink = async () => {
-    if (!cloudRoom) return;
-    const url = buildShareUrl(cloudRoom);
-    try {
-      await navigator.clipboard.writeText(url);
-      playSuccess();
-      setToastMessage('Enlace de sala copiado. Ábrelo en otro dispositivo para sincronizar.');
-    } catch {
-      setToastMessage(`Comparte este enlace: ${url}`);
-    }
-  };
-
   const markStageCompleted = (id: StageId) => {
     if (progress.completedStages.includes(id)) return;
     playSuccess();
@@ -830,7 +361,7 @@ export function App() {
       completedStages: [...prev.completedStages, id],
     }));
     if (st) {
-      setToastMessage(`¡Clase ${st.order} completada! +10% de dominio.`);
+      setToastMessage(`Clase ${st.order} completada (+10 % de avance).`);
     }
   };
 
@@ -888,7 +419,7 @@ export function App() {
     a.download = `pa-workbench-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setToastMessage('Respaldo (.json) exportado con progreso y notas.');
+    setToastMessage('Respaldo local exportado (.json).');
     setBackupOpen(false);
   };
 
@@ -903,13 +434,11 @@ export function App() {
         const validIds = new Set(CURRICULUM_STAGES.map((s) => s.id));
         setProgress((prev) => ({
           ...prev,
-          studentName: typeof incoming.studentName === 'string' ? incoming.studentName : prev.studentName,
           theme: 'light',
           muted: Boolean(incoming.muted),
           completedStages: Array.isArray(incoming.completedStages)
             ? incoming.completedStages.filter((id) => validIds.has(id))
             : prev.completedStages,
-          finalExamScore: typeof incoming.finalExamScore === 'number' ? incoming.finalExamScore : null,
           solvedDiagnostics: Array.isArray(incoming.solvedDiagnostics)
             ? incoming.solvedDiagnostics.filter((id): id is string => typeof id === 'string')
             : prev.solvedDiagnostics,
@@ -934,11 +463,10 @@ export function App() {
   };
 
   const resetAllProgress = () => {
-    if (window.confirm('¿Reiniciar todo el progreso (0%) y notas de clase?')) {
+    if (window.confirm('¿Reiniciar todo el progreso a 0 % y limpiar las notas?')) {
       setProgress((prev) => ({
         ...prev,
         completedStages: [],
-        finalExamScore: null,
         solvedDiagnostics: [],
         completed3DTasks: [],
         teacherNotes: {},
@@ -949,26 +477,24 @@ export function App() {
     }
   };
 
-  const showTeacherDrawer = teacherMode && teacherScriptVisible && route === 'stage';
+  const showMentorDrawer = mentorMode && mentorScriptVisible && route === 'stage';
 
   const currentBreadcrumb = (() => {
     switch (route) {
       case 'home':
-        return teacherMode ? 'Consola Docente' : 'Resumen';
+        return mentorMode ? 'Panel de Mentor' : 'Resumen';
       case 'classes':
-        return 'Plan de Clases (10 × 40 min)';
+        return 'Plan de Clases';
       case 'stage':
         return `Clase ${String(activeStage.order).padStart(2, '0')}: ${activeStage.humanTitle}`;
       case 'studio3d':
-        return studioDevice === 'laptop' ? 'Estudio 3D · Laptop' : 'Estudio 3D · Torre PC';
+        return studioDevice === 'laptop' ? 'Estudio 3D · Laptop 14"' : 'Estudio 3D · Torre ATX';
       case 'tech':
         return 'Diagnóstico Técnico';
       case 'flashcards':
         return 'Flashcards Técnicas';
       case 'glossary':
         return 'Glosario Técnico';
-      case 'certificate':
-        return 'Certificado y Evaluación Final';
     }
   })();
 
@@ -987,36 +513,10 @@ export function App() {
     });
     setToastMessage(
       taskId === 'atx-build'
-        ? 'Armado 3D Torre ATX registrado en tu progreso.'
+        ? 'Armado 3D Torre ATX registrado.'
         : 'Protocolo de mantenimiento Laptop 14" registrado.'
     );
   }, []);
-
-  const broadcastCurrentView = useCallback(
-    async (override?: { route: MainRoute; stageId?: StageId | null; tab?: ViewTab | null; label?: string }) => {
-      if (!classroomCode) {
-        setToastMessage('Conecta o crea un grupo en Consola Docente para emitir.');
-        return;
-      }
-      const targetRoute = override?.route ?? route;
-      const targetStage = override?.stageId !== undefined ? override.stageId : targetRoute === 'stage' ? activeStageId : null;
-      const targetTab = override?.tab !== undefined ? override.tab : targetRoute === 'stage' ? activeTab : null;
-      const targetLabel = override?.label ?? currentBreadcrumb;
-      try {
-        await broadcastClassroomView(classroomCode, {
-          route: targetRoute,
-          stageId: targetStage,
-          tab: targetTab,
-          label: targetLabel,
-        });
-        playSuccess();
-        setToastMessage(`Grupo ${classroomCode} sincronizado → ${targetLabel}`);
-      } catch {
-        setToastMessage('No se pudo emitir la vista al aula.');
-      }
-    },
-    [classroomCode, route, activeStageId, activeTab, currentBreadcrumb]
-  );
 
   const formattedClassTimer = `${String(Math.floor(classTimerSec / 60)).padStart(2, '0')}:${String(classTimerSec % 60).padStart(2, '0')}`;
 
@@ -1042,33 +542,15 @@ export function App() {
     return (
       <WelcomeView
         playIntro
-        bitPaused={bitPaused}
-        onToggleBitPaused={toggleBitPaused}
-        onEnterStudent={() => {
+        onEnter={() => {
           playClick();
-          setTeacherMode(false);
+          setMentorMode(false);
           setRoute('home');
           dismissWelcome();
-        }}
-        onEnterTeacher={() => {
-          playClick();
-          setTeacherMode(true);
-          setTeacherScriptVisible(true);
-          setRoute('home');
-          dismissWelcome();
-        }}
-        onEnterWithClassCode={(code) => {
-          playSuccess();
-          setTeacherMode(false);
-          updateClassroomCode(code);
-          setFollowTeacher(true);
-          setRoute('home');
-          dismissWelcome();
-          setToastMessage(`Conectado al aula ${code}. Siguiendo al docente.`);
         }}
         onOpenStudioPreview={(device) => {
           playClick();
-          setTeacherMode(false);
+          setMentorMode(false);
           setStudioDevice(device);
           setStudioPreset({ part: 'overview', flow: 'none' });
           setRoute('studio3d');
@@ -1076,7 +558,7 @@ export function App() {
         }}
         onOpenDiagnosticsPreview={() => {
           playClick();
-          setTeacherMode(false);
+          setMentorMode(false);
           setRoute('tech');
           dismissWelcome();
         }}
@@ -1095,16 +577,15 @@ export function App() {
           />
         )}
 
-        {/* Collapsible Sidebar (21st.dev xevrion-collapsible-sidebar #50363 · P1 Light) */}
+        {/* Collapsible Sidebar */}
         <AppSidebar
           navId={sidebarNavId}
           activeId={activeSidebarId}
           expanded={!sidebarCollapsed}
           mobileOpen={mobileNavOpen}
-          teacherMode={teacherMode}
+          mentorMode={mentorMode}
           totalPercent={totalPercent}
           muted={progress.muted}
-          bitPaused={bitPaused}
           onSelect={(id) => {
             if (id === 'studio3d') {
               setStudioPreset({ part: 'overview', flow: 'none' });
@@ -1114,12 +595,6 @@ export function App() {
           onToggleExpanded={handleToggleSidebar}
           onCloseMobile={handleCloseMobileNav}
           onToggleMute={toggleMute}
-          onToggleBitPaused={toggleBitPaused}
-          onOpenWelcome={() => {
-            playClick();
-            setMobileNavOpen(false);
-            setShowWelcome(true);
-          }}
           onOpenBackup={() => {
             playClick();
             setBackupOpen(true);
@@ -1137,7 +612,6 @@ export function App() {
                 aria-expanded={!sidebarCollapsed}
                 aria-controls={sidebarNavId}
                 aria-label={sidebarCollapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
-                title={sidebarCollapsed ? 'Expandir menú (Ctrl+B)' : 'Contraer menú (Ctrl+B)'}
                 onClick={handleToggleSidebar}
               >
                 <SidebarToggleIcon />
@@ -1170,72 +644,7 @@ export function App() {
             </div>
 
             <div className="topbar-actions">
-              <button
-                type="button"
-                className="pa-topbar-chip"
-                onClick={() => {
-                  playClick();
-                  setCommandOpen(true);
-                }}
-                title="Buscador rápido (Ctrl+K)"
-                aria-label="Abrir buscador rápido (Ctrl+K)"
-              >
-                <Search size={13} aria-hidden="true" />
-                <span>Ctrl+K</span>
-              </button>
-
-              {!teacherMode && classroomCode && (
-                <button
-                  type="button"
-                  className={`pa-topbar-chip ${followTeacher ? 'is-ok' : ''}`}
-                  onClick={() => {
-                    playClick();
-                    setFollowTeacher((f) => !f);
-                  }}
-                  title={
-                    followTeacher
-                      ? 'Siguiendo la vista del profesor en tiempo real (clic para pausar)'
-                      : 'Seguimiento pausado (clic para volver a seguir al profesor)'
-                  }
-                >
-                  <Radio size={13} aria-hidden="true" />
-                  <span>{followTeacher ? 'Siguiendo' : 'Libre'}</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                className={`cloud-chip ${cloudRoom ? `is-${cloudStatus}` : ''}`}
-                onClick={() => {
-                  playClick();
-                  setBackupOpen(true);
-                }}
-                title={
-                  cloudRoom
-                    ? `Sincronización Cloudflare activa · Sala ${cloudRoom}${lastSyncTime ? ` (${lastSyncTime})` : ''}`
-                    : 'Activar sincronización en la nube entre dispositivos'
-                }
-              >
-                {(!isOnline || (!cloudRoom && !classroomCode) || cloudStatus === 'error') ? (
-                  <CloudOff size={14} />
-                ) : (
-                  <Cloud size={14} />
-                )}
-                <span className="mono">
-                  {!isOnline
-                    ? 'Offline'
-                    : cloudRoom
-                    ? cloudStatus === 'syncing'
-                      ? 'Sincronizando...'
-                      : cloudStatus === 'error'
-                      ? 'Sin red'
-                      : cloudRoom
-                    : classroomCode
-                    ? `Aula ${classroomCode}`
-                    : 'Nube'}
-                </span>
-              </button>
-              {teacherMode && (
+              {mentorMode && (
                 <>
                   <button
                     type="button"
@@ -1249,7 +658,7 @@ export function App() {
                       }
                       setClassTimerRunning((r) => !r);
                     }}
-                    title="Cronómetro de bloque de 40 min (clic: iniciar/pausar · Shift+clic: reiniciar)"
+                    title="Cronómetro de sesión (clic para iniciar o pausar)"
                     aria-label={`Cronómetro de sesión: ${formattedClassTimer}`}
                   >
                     {classTimerRunning ? (
@@ -1262,28 +671,14 @@ export function App() {
                     <span>{formattedClassTimer}</span>
                   </button>
 
-                  {classroomCode && (
-                    <button
-                      type="button"
-                      className="pa-topbar-chip is-active"
-                      onClick={() => void broadcastCurrentView()}
-                      title={`Enviar tu pantalla actual a los alumnos del aula ${classroomCode}`}
-                    >
-                      <Send size={12} aria-hidden="true" />
-                      <span>Emitir</span>
-                    </button>
-                  )}
-
                   {route === 'stage' && (
                     <button
                       type="button"
                       className="icon-btn"
-                      onClick={() => setTeacherScriptVisible((v) => !v)}
-                      title="Ocultar o mostrar cabina privada (Tecla S)"
+                      onClick={() => setMentorScriptVisible((v) => !v)}
                     >
-                      {teacherScriptVisible ? <EyeOff size={14} /> : <Eye size={14} />}
-                      <span>Cabina</span>
-                      <span className="kbd-hint">S</span>
+                      {mentorScriptVisible ? <EyeOff size={14} /> : <Eye size={14} />}
+                      <span>Guía</span>
                     </button>
                   )}
                   <button
@@ -1291,11 +686,9 @@ export function App() {
                     className="icon-btn"
                     style={{ borderColor: 'color-mix(in oklab, var(--accent-power) 45%, transparent)', color: 'var(--accent-power)' }}
                     onClick={() => setWhiteboardOpen(true)}
-                    title="Abrir pizarra de dibujo en vivo (Tecla P)"
                   >
                     <PenTool size={14} />
                     <span>Pizarra</span>
-                    <span className="kbd-hint">P</span>
                   </button>
                 </>
               )}
@@ -1303,8 +696,8 @@ export function App() {
               <button
                 type="button"
                 className="progress-chip"
-                onClick={() => navigateTo('certificate')}
-                title="Progreso global del curso"
+                onClick={() => navigateTo('classes')}
+                title="Avance del programa"
               >
                 <div className="progress-chip-bar" aria-hidden="true">
                   <div className="progress-chip-fill" style={{ width: `${totalPercent}%` }} />
@@ -1312,61 +705,51 @@ export function App() {
                 <span className="mono" style={{ color: 'var(--accent-mem)' }}>{totalPercent}%</span>
               </button>
 
-              <div className="mode-switch" role="group" aria-label="Modo de uso">
+              <div className="mode-switch" role="group" aria-label="Perfil de vista">
                 <button
                   type="button"
-                  className={`mode-btn ${!teacherMode ? 'active-student' : ''}`}
+                  className={`mode-btn ${!mentorMode ? 'active-student' : ''}`}
                   onClick={() => {
                     playClick();
-                    setTeacherMode(false);
+                    setMentorMode(false);
                     setWhiteboardOpen(false);
                   }}
                 >
-                  <User size={14} /> Estudiante
+                  <User size={14} /> Usuario
                 </button>
                 <button
                   type="button"
-                  className={`mode-btn ${teacherMode ? 'active-teacher' : ''}`}
+                  className={`mode-btn ${mentorMode ? 'active-teacher' : ''}`}
                   onClick={() => {
                     playClick();
-                    setTeacherMode(true);
-                    setTeacherScriptVisible(true);
+                    setMentorMode(true);
+                    setMentorScriptVisible(true);
                   }}
                 >
-                  <GraduationCap size={14} /> Profesor
+                  <Compass size={14} /> Mentor
                 </button>
               </div>
             </div>
           </header>
 
-          {/* Main Workspace + Optional Teacher Panel inside a Class */}
-          <div className={`workspace-body ${showTeacherDrawer ? 'teacher-visible' : ''}`}>
+          {/* Main Workspace + Optional Mentor Guide inside a Class */}
+          <div className={`workspace-body ${showMentorDrawer ? 'teacher-visible' : ''}`}>
             <main className="main-content">
               {route === 'home' &&
-                (teacherMode ? (
+                (mentorMode ? (
                   <TeacherDashboardView
-                    studentName={progress.studentName}
                     completedStages={progress.completedStages}
                     totalPercent={totalPercent}
                     teacherNotes={progress.teacherNotes}
                     checkedObjectives={progress.checkedObjectives}
-                    classroomCode={classroomCode}
-                    onChangeClassroomCode={updateClassroomCode}
-                    onBroadcastStage={(stageId, label) => {
-                      void broadcastCurrentView({ route: 'stage', stageId, tab: 'lab', label });
-                    }}
-                    onNotify={(msg) => setToastMessage(msg)}
                     onStartClass={(id) => openStage(id, 'lab')}
                     onOpenFlashcards={() => navigateTo('flashcards')}
                     onOpenTechMode={() => navigateTo('tech')}
                   />
                 ) : (
                   <CourseMapView
-                    studentName={progress.studentName}
-                    onChangeStudentName={(name) => setProgress((prev) => ({ ...prev, studentName: name }))}
                     completedStages={progress.completedStages}
                     totalPercent={totalPercent}
-                    finalExamScore={progress.finalExamScore}
                     solvedDiagnosticsCount={progress.solvedDiagnostics.length}
                     completed3DTasks={progress.completed3DTasks}
                     onOpenStage={(id, tab) => openStage(id, tab)}
@@ -1378,7 +761,6 @@ export function App() {
                     onOpenFlashcards={() => navigateTo('flashcards')}
                     onOpenTechMode={() => navigateTo('tech')}
                     onOpenGlossary={() => navigateTo('glossary')}
-                    onOpenCertificate={() => navigateTo('certificate')}
                   />
                 ))}
 
@@ -1445,46 +827,24 @@ export function App() {
                   <TroubleshootingLab
                     persistedSolvedIds={progress.solvedDiagnostics}
                     onSolveCase={markDiagnosticSolved}
-                    initialCaseId={selectedDiagCaseId}
                   />
                 </div>
               )}
 
               {route === 'flashcards' && <FlashcardsView />}
 
-              {route === 'glossary' && (
-                <GlossaryView key={glossaryInitialQuery} initialQuery={glossaryInitialQuery} />
-              )}
-
-              {route === 'certificate' && (
-                <div className="activity-stack view-enter">
-                  <CertificateView
-                    studentName={progress.studentName}
-                    completedStages={progress.completedStages}
-                    totalPercent={totalPercent}
-                    finalExamScore={progress.finalExamScore}
-                    onSaveFinalExamScore={(score) => {
-                      setProgress((prev) => ({ ...prev, finalExamScore: score }));
-                      if (score >= 6) {
-                        playSuccess();
-                        setToastMessage(`¡Reto Final aprobado con ${score}/8! Ya puedes descargar tu certificado.`);
-                      }
-                    }}
-                    onGoToMap={() => navigateTo('home')}
-                  />
-                </div>
-              )}
+              {route === 'glossary' && <GlossaryView />}
 
               {route === 'stage' && (
                 <div key={activeStage.id} className="activity-stack view-enter">
                   <section className="lesson-header-clean">
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
                       <div className="stage-icon-badge lg">
                         <ActiveStageIcon size={20} />
                       </div>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 2 }}>
-                          <span className="mono" style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--accent-data)', textTransform: 'uppercase' }}>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                          <span className="mono" style={{ fontSize: '0.76rem', fontWeight: 600, color: 'var(--accent-data)', textTransform: 'uppercase' }}>
                             Sesión {String(activeStage.order).padStart(2, '0')} / {CURRICULUM_STAGES.length} · 40 min
                           </span>
                           <span className="stage-pill">
@@ -1549,7 +909,7 @@ export function App() {
                   {activeTab === 'lab' && (
                     <div className="activity-stack view-enter">
                       <div className="visual-mode-bar">
-                        <span style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                        <span style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
                           {visualDim === '3d'
                             ? 'Vista 3D enfocada en el hardware de esta clase'
                             : 'Esquema 2D interactivo paso a paso'}
@@ -1613,25 +973,25 @@ export function App() {
                   )}
 
                   {/* Footer Next Step */}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap', gap: 12 }}>
-                    <div style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-                      {activeTab === 'lab' && 'Siguiente paso: revisa las ideas clave explicadas con analogías.'}
-                      {activeTab === 'theory' && 'Siguiente paso: pon a prueba lo aprendido con el mini quiz.'}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 14, borderTop: '1px solid var(--border-subtle)', flexWrap: 'wrap', gap: 12 }}>
+                    <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                      {activeTab === 'lab' && 'Siguiente paso: revisa los fundamentos técnicos de esta sesión.'}
+                      {activeTab === 'theory' && 'Siguiente paso: comprueba lo aprendido con la práctica.'}
                       {activeTab === 'quiz' &&
                         (nextStage
                           ? `Siguiente sesión de 40 min: Clase ${nextStage.order} (${nextStage.humanTitle}).`
-                          : '¡Última clase completada! Ve al Certificado 100%.')}
+                          : 'Has completado las 10 sesiones del programa.')}
                     </div>
 
                     <div style={{ display: 'flex', gap: 10 }}>
                       {activeTab === 'lab' && (
                         <button type="button" className="btn-primary" onClick={() => setActiveTab('theory')}>
-                          Paso 2: Entiende la Idea <ArrowRight size={15} />
+                          Paso 2: Fundamentos <ArrowRight size={15} />
                         </button>
                       )}
                       {activeTab === 'theory' && (
                         <button type="button" className="btn-primary" onClick={() => setActiveTab('quiz')}>
-                          Paso 3: Ponlo a Prueba <ArrowRight size={15} />
+                          Paso 3: Comprobación <ArrowRight size={15} />
                         </button>
                       )}
                       {activeTab === 'quiz' &&
@@ -1640,8 +1000,8 @@ export function App() {
                             Ir a Clase {nextStage.order}: {nextStage.humanTitle} <ArrowRight size={15} />
                           </button>
                         ) : (
-                          <button type="button" className="btn-success" onClick={() => navigateTo('certificate')}>
-                            <Award size={16} /> Ver mi Certificado 100%
+                          <button type="button" className="btn-success" onClick={() => navigateTo('home')}>
+                            Volver al Resumen <ArrowRight size={15} />
                           </button>
                         ))}
                     </div>
@@ -1650,7 +1010,7 @@ export function App() {
               )}
             </main>
 
-            {showTeacherDrawer && (
+            {showMentorDrawer && (
               <TeacherPanel
                 stage={activeStage}
                 checkedObjectives={progress.checkedObjectives[activeStage.id] ?? []}
@@ -1659,264 +1019,78 @@ export function App() {
                 onChangeNotes={(val) => updateNotes(activeStage.id, val)}
                 isCompleted={isStageCompleted}
                 onToggleStageComplete={() => toggleStageCompleted(activeStage.id)}
-                onHidePanel={() => setTeacherScriptVisible(false)}
+                onHidePanel={() => setMentorScriptVisible(false)}
               />
             )}
           </div>
         </div>
       </div>
 
-      {/* Achievement Toast */}
+      {/* Status Toast */}
       {toastMessage && (
         <div className="achievement-toast" role="status" aria-live="polite">
-          <Award size={22} color="var(--accent-mem)" style={{ flexShrink: 0 }} />
+          <CheckCircle2 size={20} color="var(--accent-mem)" style={{ flexShrink: 0 }} />
           <div style={{ fontSize: '0.88rem', fontWeight: 600 }}>{toastMessage}</div>
         </div>
       )}
 
-      {/* Overlays */}
+      {/* Whiteboard Overlay */}
       <WhiteboardOverlay active={whiteboardOpen} onClose={() => setWhiteboardOpen(false)} />
 
-      {/* Cloud Sync & Backup Modal */}
+      {/* Local Backup Modal */}
       {backupOpen && (
         <div
           className="modal-backdrop"
           onClick={() => setBackupOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Sincronización en la nube y respaldo"
+          aria-label="Respaldo local de progreso"
         >
-          <div className="modal-card" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
+          <div className="modal-card" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Cloud size={17} color="var(--accent-data)" />
-                <h3 style={{ margin: 0, fontSize: '1.02rem' }}>Nube y Respaldo</h3>
+                <Database size={17} color="var(--accent-data)" />
+                <h3 style={{ margin: 0, fontSize: '1.02rem' }}>Respaldo Local</h3>
               </div>
               <button type="button" className="icon-btn" onClick={() => setBackupOpen(false)} aria-label="Cerrar">
                 <X size={15} />
               </button>
             </div>
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {/* Cloud Sync Section */}
-              <div
-                style={{
-                  padding: '13px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span className="mono" style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--accent-data)' }}>
-                    SALA PERSONAL · CLOUDFLARE D1
-                  </span>
-                  <span className={`badge ${cloudStatus === 'synced' ? 'done' : ''}`}>
-                    {!cloudRoom
-                      ? 'Local'
-                      : cloudStatus === 'syncing'
-                      ? 'Sincronizando...'
-                      : cloudStatus === 'error'
-                      ? 'Sin red'
-                      : `${lastSyncTime ?? 'Activa'}`}
-                  </span>
-                </div>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <p style={{ margin: 0, fontSize: '0.86rem', lineHeight: 1.55, color: 'var(--text-secondary)' }}>
+                Exporta o restaura tu avance, diagnósticos resueltos y notas desde un archivo local `.json`.
+              </p>
 
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <input
-                    type="text"
-                    value={roomInput}
-                    onChange={(e) => setRoomInput(normalizeRoomCode(e.target.value))}
-                    placeholder="Ej. ARCH-7K4M"
-                    aria-label="Código de sala en la nube"
-                    className="mono"
-                    style={{
-                      flex: '1 1 160px',
-                      minBlockSize: 36,
-                      padding: '6px 11px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-strong)',
-                      background: 'var(--bg-inset)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.86rem',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => connectCloudRoom(roomInput)}
-                  >
-                    Conectar
-                  </button>
-                  <button type="button" className="btn-secondary" onClick={createNewCloudRoom}>
-                    Crear código
-                  </button>
-                </div>
-
-                {cloudRoom && (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 4 }}>
-                    <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={copyCloudShareLink}>
-                      <Copy size={14} /> Copiar enlace de sala
-                    </button>
-                    <button type="button" className="btn-secondary" onClick={syncCloudNow}>
-                      <RefreshCw size={14} /> Sincronizar ahora
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={disconnectCloudRoom}
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Desconectar
-                    </button>
-                  </div>
-                )}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <button type="button" className="btn-secondary" onClick={exportBackupJson}>
+                  <Download size={14} /> Exportar .json
+                </button>
+                <button type="button" className="btn-secondary" onClick={() => importInputRef.current?.click()}>
+                  <Upload size={14} /> Importar .json
+                </button>
               </div>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                style={{ display: 'none' }}
+                onChange={handleImportBackup}
+              />
 
-              {/* Live Multi-Student Classroom Section */}
-              <div
-                style={{
-                  padding: '13px 14px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                  <span className="mono" style={{ fontSize: '0.72rem', fontWeight: 600, color: 'var(--accent-mem)' }}>
-                    AULA GRUPAL · MULTI-ALUMNO
-                  </span>
-                  <span className={`badge ${classroomCode ? 'done' : ''}`}>
-                    {classroomCode ? classroomCode : 'Sin grupo'}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <input
-                    type="text"
-                    value={classInputModal}
-                    onChange={(e) => setClassInputModal(normalizeRoomCode(e.target.value))}
-                    placeholder="Ej. CLS-4B01"
-                    aria-label="Código de aula en vivo"
-                    className="mono"
-                    style={{
-                      flex: '1 1 150px',
-                      minBlockSize: 36,
-                      padding: '6px 11px',
-                      borderRadius: 'var(--radius-md)',
-                      border: '1px solid var(--border-strong)',
-                      background: 'var(--bg-inset)',
-                      color: 'var(--text-primary)',
-                      fontSize: '0.86rem',
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => {
-                      updateClassroomCode(classInputModal);
-                      if (isValidRoomCode(normalizeRoomCode(classInputModal))) {
-                        playSuccess();
-                        setToastMessage(`Conectado al aula: ${normalizeRoomCode(classInputModal)}`);
-                      }
-                    }}
-                  >
-                    Unirme
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => {
-                      const code = generateClassCode();
-                      updateClassroomCode(code);
-                      playSuccess();
-                      setToastMessage(`Aula creada: ${code}`);
-                    }}
-                  >
-                    Crear aula
-                  </button>
-                </div>
-                {classroomCode && (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={copyClassShareLink}>
-                      <Copy size={14} /> Copiar enlace (?clase=)
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={() => {
-                        updateClassroomCode('');
-                        setToastMessage('Saliste del aula en vivo.');
-                      }}
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      Salir
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* Local JSON Backup & Options */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div className="mono" style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>
-                  RESPALDO LOCAL (.JSON) Y OPCIONES
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <button type="button" className="btn-secondary" onClick={exportBackupJson}>
-                    <Download size={14} /> Exportar .json
-                  </button>
-                  <button type="button" className="btn-secondary" onClick={() => importInputRef.current?.click()}>
-                    <Upload size={14} /> Importar .json
-                  </button>
-                </div>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept="application/json,.json"
-                  style={{ display: 'none' }}
-                  onChange={handleImportBackup}
-                />
-              </div>
-
-              <div style={{ paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
+              <div style={{ paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
                 <button
                   type="button"
                   className="btn-secondary"
-                  style={{ width: '100%', borderColor: 'rgba(244,63,94,0.45)', color: 'var(--accent-danger)' }}
+                  style={{ width: '100%', borderColor: 'rgba(180, 35, 24, 0.35)', color: 'var(--accent-danger)' }}
                   onClick={resetAllProgress}
                 >
-                  <RotateCcw size={14} /> Reiniciar todo el progreso a 0%
+                  <RotateCcw size={14} /> Reiniciar progreso a 0 %
                 </button>
               </div>
             </div>
           </div>
         </div>
       )}
-      <CommandPalette
-        open={commandOpen}
-        onClose={() => setCommandOpen(false)}
-        onOpenStage={(id, tab) => openStage(id, tab)}
-        onOpenStudio3D={(model) => {
-          setStudioDevice(model === 'laptop' ? 'laptop' : 'desktop');
-          setStudioPreset({ part: 'overview', flow: 'none' });
-          navigateTo('studio3d');
-        }}
-        onOpenDiagnosticCase={(caseId) => {
-          setSelectedDiagCaseId(caseId);
-          navigateTo('tech');
-        }}
-        onOpenGlossaryTerm={(term) => {
-          setGlossaryInitialQuery(term);
-          navigateTo('glossary');
-        }}
-        onOpenFlashcards={() => navigateTo('flashcards')}
-        onOpenCertificate={() => navigateTo('certificate')}
-      />
     </div>
   );
 }

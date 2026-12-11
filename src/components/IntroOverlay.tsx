@@ -70,7 +70,7 @@ export function IntroOverlay({ onDone }: IntroOverlayProps) {
           finishNow();
         }}
       >
-        Saltar (Esc)
+        Saltar
       </button>
 
       <div className="pa-intro-stage" onClick={(e) => e.stopPropagation()}>

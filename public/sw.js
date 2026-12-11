@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pa-workbench-v13';
+const CACHE_NAME = 'pa-workbench-v14';
 const PRECACHE_URLS = ['./', './index.html', './favicon.svg', './manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

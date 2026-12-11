@@ -1,16 +1,12 @@
-import { useEffect, useState } from 'react';
 import {
   ArrowRight,
-  Award,
   BookMarked,
   Box,
   Check,
   ChevronRight,
   Clock,
   RotateCw,
-  UserRound,
   Wrench,
-  X,
 } from 'lucide-react';
 import { CURRICULUM_STAGES } from '../data/curriculum';
 import { COURSE_MODULES, STAGE_ICONS, type CourseModuleGroup } from '../data/stageMeta';
@@ -18,11 +14,8 @@ import type { StageId } from '../types';
 import './CourseMapView.css';
 
 interface CourseMapViewProps {
-  studentName: string;
-  onChangeStudentName: (name: string) => void;
   completedStages: StageId[];
   totalPercent: number;
-  finalExamScore?: number | null;
   solvedDiagnosticsCount?: number;
   completed3DTasks?: string[];
   onOpenStage: (id: StageId, tab: 'lab' | 'theory') => void;
@@ -31,15 +24,11 @@ interface CourseMapViewProps {
   onOpenFlashcards: () => void;
   onOpenTechMode: () => void;
   onOpenGlossary: () => void;
-  onOpenCertificate?: () => void;
 }
 
 export function CourseMapView({
-  studentName,
-  onChangeStudentName,
   completedStages,
   totalPercent,
-  finalExamScore = null,
   solvedDiagnosticsCount = 0,
   completed3DTasks = [],
   onOpenStage,
@@ -48,10 +37,7 @@ export function CourseMapView({
   onOpenFlashcards,
   onOpenTechMode,
   onOpenGlossary,
-  onOpenCertificate,
 }: CourseMapViewProps) {
-  const [nameSaved, setNameSaved] = useState(false);
-
   const completedSet = new Set(completedStages);
   const completedValidStages = CURRICULUM_STAGES.filter((s) => completedSet.has(s.id));
   const completedCount = completedValidStages.length;
@@ -59,7 +45,7 @@ export function CourseMapView({
   const isComplete = completedCount >= totalCount;
 
   const nextPending = CURRICULUM_STAGES.find((s) => !completedSet.has(s.id)) ?? null;
-  const NextIcon = nextPending ? STAGE_ICONS[nextPending.id] : Award;
+  const NextIcon = nextPending ? STAGE_ICONS[nextPending.id] : Wrench;
 
   const totalMinutes = CURRICULUM_STAGES.reduce(
     (acc, st) => acc + (st.teacher?.estimatedMinutes ?? 40),
@@ -71,54 +57,15 @@ export function CourseMapView({
   );
   const remainingMinutes = Math.max(0, totalMinutes - completedMinutes);
 
-  useEffect(() => {
-    if (!nameSaved) return;
-    const t = window.setTimeout(() => setNameSaved(false), 1800);
-    return () => window.clearTimeout(t);
-  }, [nameSaved]);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
-        return;
-      }
-      if (e.key === '1' && COURSE_MODULES[0]) {
-        onOpenModule(COURSE_MODULES[0].id);
-      } else if (e.key === '2' && COURSE_MODULES[1]) {
-        onOpenModule(COURSE_MODULES[1].id);
-      } else if (e.key === '3' && COURSE_MODULES[2]) {
-        onOpenModule(COURSE_MODULES[2].id);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onOpenModule]);
-
   const handlePrimaryAction = () => {
-    if (isComplete && onOpenCertificate) {
-      onOpenCertificate();
+    if (isComplete) {
+      onOpenTechMode();
       return;
     }
     if (nextPending) {
       onOpenStage(nextPending.id, 'lab');
     }
   };
-
-  const handleNameInput = (value: string) => {
-    onChangeStudentName(value);
-    setNameSaved(true);
-  };
-
-  const examPassed = finalExamScore !== null && finalExamScore >= 6;
-  const certificateLabel = examPassed
-    ? `Aprobado (${finalExamScore}/8)`
-    : finalExamScore !== null
-      ? `Intento ${finalExamScore}/8`
-      : isComplete
-        ? 'Listo para reto'
-        : `${completedCount}/${totalCount} clases`;
 
   const atxDone = completed3DTasks.includes('atx-build');
   const laptopDone = completed3DTasks.includes('laptop-maint');
@@ -133,7 +80,7 @@ export function CourseMapView({
         : 'ATX · Laptop 14"';
   const diagnosticsAllDone = solvedDiagnosticsCount >= 9;
   const diagnosticsLabel =
-    solvedDiagnosticsCount > 0 ? `${solvedDiagnosticsCount}/9 resueltos` : '0/9 · Examen';
+    solvedDiagnosticsCount > 0 ? `${solvedDiagnosticsCount}/9 resueltos` : '9 casos';
 
   return (
     <div className="pa-dashboard">
@@ -142,7 +89,7 @@ export function CourseMapView({
           <h1 className="pa-dash-title">Arquitectura de PC</h1>
           {completedCount === 0 && (
             <p className="pa-dash-subtitle">
-              10 sesiones de 40 min con simulador, teoría y evaluación práctica. Completa el recorrido para habilitar tu Certificado.
+              10 sesiones prácticas de 40 min con laboratorio 3D, fundamentos técnicos y comprobación.
             </p>
           )}
         </div>
@@ -156,7 +103,7 @@ export function CourseMapView({
             <NextIcon size={16} aria-hidden="true" />
             <span>
               {isComplete
-                ? 'Evaluación y Certificado'
+                ? 'Practicar Diagnóstico'
                 : completedCount === 0
                   ? 'Iniciar Clase 01 · Lab'
                   : `Continuar Clase ${String(nextPending!.order).padStart(2, '0')} · Lab`}
@@ -327,61 +274,15 @@ export function CourseMapView({
                       : `${String(nextPending!.order).padStart(2, '0')} · ${nextPending!.humanTitle}`}
                   </div>
                 </div>
-                {isComplete && onOpenCertificate ? (
+                {nextPending && (
                   <button
                     type="button"
                     className="pa-dash-btn-secondary"
-                    onClick={onOpenCertificate}
+                    onClick={() => onOpenStage(nextPending.id, 'theory')}
                   >
-                    Certificado
+                    Ver teoría
                   </button>
-                ) : (
-                  nextPending && (
-                    <button
-                      type="button"
-                      className="pa-dash-btn-secondary"
-                      onClick={() => onOpenStage(nextPending.id, 'theory')}
-                    >
-                      Ver teoría
-                    </button>
-                  )
                 )}
-              </div>
-
-              <div className="pa-dash-profile">
-                <div className="pa-dash-profile-head">
-                  <label htmlFor="pa-dash-student-name" className="pa-dash-profile-label">
-                    Certificado a nombre de
-                  </label>
-                  {nameSaved && (
-                    <span className="pa-dash-saved" role="status" aria-live="polite">
-                      Guardado
-                    </span>
-                  )}
-                </div>
-                <div className="pa-dash-input-wrap">
-                  <UserRound size={15} aria-hidden="true" />
-                  <input
-                    id="pa-dash-student-name"
-                    type="text"
-                    maxLength={60}
-                    value={studentName}
-                    onChange={(e) => handleNameInput(e.target.value)}
-                    placeholder="Opcional · tu nombre completo"
-                    autoComplete="name"
-                  />
-                  {studentName.length > 0 && (
-                    <button
-                      type="button"
-                      className="pa-dash-clear-btn"
-                      onClick={() => handleNameInput('')}
-                      aria-label="Limpiar nombre de estudiante"
-                      title="Limpiar nombre"
-                    >
-                      <X size={14} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
               </div>
             </div>
           </section>
@@ -391,7 +292,7 @@ export function CourseMapView({
               <h2 id="dash-workbench-heading" className="pa-dash-sheet-title">
                 Banco práctico
               </h2>
-              <span className="pa-dash-sheet-meta">Hardware y cierre</span>
+              <span className="pa-dash-sheet-meta">Laboratorios y referencia</span>
             </div>
 
             <div>
@@ -446,27 +347,10 @@ export function CourseMapView({
                   <span className="pa-dash-tool-name">Glosario</span>
                 </div>
                 <div className="pa-dash-tool-right">
-                  <kbd className="pa-dash-kbd">G</kbd>
+                  <span className="pa-dash-pill">Referencia</span>
                   <ChevronRight size={15} className="pa-dash-chevron" aria-hidden="true" />
                 </div>
               </button>
-
-              {onOpenCertificate && (
-                <button type="button" className="pa-dash-tool" onClick={onOpenCertificate}>
-                  <div className="pa-dash-tool-left">
-                    <div className="pa-dash-tool-icon">
-                      <Award size={16} aria-hidden="true" />
-                    </div>
-                    <span className="pa-dash-tool-name">Reto Final y Certificado</span>
-                  </div>
-                  <div className="pa-dash-tool-right">
-                    <span className={`pa-dash-pill ${examPassed ? 'is-done' : ''}`}>
-                      {certificateLabel}
-                    </span>
-                    <ChevronRight size={15} className="pa-dash-chevron" aria-hidden="true" />
-                  </div>
-                </button>
-              )}
             </div>
           </section>
         </div>

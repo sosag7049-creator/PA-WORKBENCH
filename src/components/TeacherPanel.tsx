@@ -4,10 +4,10 @@ import {
   BookOpen,
   CheckCircle2,
   Clock,
+  Compass,
   Cpu,
   Eye,
   EyeOff,
-  GraduationCap,
   HelpCircle,
   ListChecks,
   Pause,
@@ -75,19 +75,19 @@ export function TeacherPanel({
   };
 
   return (
-    <aside className="teacher-panel view-enter" aria-label="Cabina del Profesor">
+    <aside className="teacher-panel view-enter" aria-label="Guía de Mentor">
       {/* Header */}
       <div className="teacher-header">
         <h3 className="teacher-title">
-          <GraduationCap size={18} /> Cabina Profesor
+          <Compass size={18} /> Guía de Mentor
         </h3>
         <button
           type="button"
           className="icon-btn"
           style={{ padding: '5px 8px' }}
           onClick={onHidePanel}
-          title="Ocultar cabina si ella mira la pantalla (Tecla S)"
-          aria-label="Ocultar cabina"
+          title="Ocultar guía de mentor"
+          aria-label="Ocultar guía de mentor"
         >
           <EyeOff size={14} /> Ocultar
         </button>
@@ -182,17 +182,17 @@ export function TeacherPanel({
               </p>
               <div
                 style={{
-                  fontSize: '0.77rem',
+                  fontSize: '0.8rem',
                   color: 'var(--accent-data)',
-                  padding: '8px 10px',
+                  padding: '10px 12px',
                   borderRadius: 8,
-                  background: 'rgba(56, 189, 248, 0.08)',
-                  border: '1px solid rgba(56, 189, 248, 0.22)',
-                  lineHeight: 1.48,
+                  background: 'color-mix(in oklab, var(--accent-data) 8%, var(--bg-surface))',
+                  border: '1px solid color-mix(in oklab, var(--accent-data) 26%, transparent)',
+                  lineHeight: 1.56,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 5, fontWeight: 700, marginBottom: 3 }}>
-                  <Cpu size={12} /> Profundidad Técnica (Solo Profesor)
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, marginBottom: 4 }}>
+                  <Cpu size={12} /> Profundidad Técnica (Mentor)
                 </div>
                 {sec.deepTechNote}
               </div>
@@ -316,12 +316,12 @@ export function TeacherPanel({
           })}
 
           <div className="teacher-section">
-            <h4>Notas privadas de esta clase</h4>
+            <h4>Notas de esta sesión</h4>
             <textarea
               className="teacher-notes"
               value={notes}
               onChange={(e) => onChangeNotes(e.target.value)}
-              placeholder="Anota qué le costó más, dudas para repasar en la siguiente sesión de 40 min..."
+              placeholder="Registra puntos clave o temas a reforzar en la siguiente sesión..."
             />
           </div>
         </div>
