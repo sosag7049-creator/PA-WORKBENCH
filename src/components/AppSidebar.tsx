@@ -15,12 +15,15 @@ import {
   Compass,
   Database,
   Home,
+  Pause,
+  Play,
   RotateCw,
   Volume2,
   VolumeX,
   Wrench,
   X,
 } from 'lucide-react';
+import { BIT_HARDWARE_TIPS, BitMascot } from './BitMascot';
 import { BrandLogo } from './BrandLogo';
 import './AppSidebar.css';
 
@@ -74,10 +77,12 @@ export interface AppSidebarProps {
   teacherMode: boolean;
   totalPercent: number;
   muted: boolean;
+  bitPaused?: boolean;
   onSelect: (id: SidebarRouteId) => void;
   onToggleExpanded: () => void;
   onCloseMobile: () => void;
   onToggleMute: () => void;
+  onToggleBitPaused?: () => void;
   onOpenBackup: () => void;
   onOpenWelcome?: () => void;
 }
@@ -111,13 +116,16 @@ export function AppSidebar({
   teacherMode,
   totalPercent,
   muted,
+  bitPaused = false,
   onSelect,
   onToggleExpanded,
   onCloseMobile,
   onToggleMute,
+  onToggleBitPaused,
   onOpenBackup,
   onOpenWelcome,
 }: AppSidebarProps) {
+  const [bitTipIdx, setBitTipIdx] = useState(0);
   const reduceMotion = useReducedMotion();
   const navBodyRef = useRef<HTMLDivElement | null>(null);
   const itemRefs = useRef<Partial<Record<SidebarRouteId, HTMLButtonElement | null>>>({});
@@ -392,6 +400,40 @@ export function AppSidebar({
             ))}
           </div>
         </nav>
+
+        {/* Micro-CPU Bit Companion Dock */}
+        <div
+          className="pa-bit-dock"
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') {
+              showTip(`Bit · ${BIT_HARDWARE_TIPS[bitTipIdx]}`, e.currentTarget, false);
+            }
+          }}
+        >
+          <BitMascot
+            size={labelsVisible ? 44 : 40}
+            paused={bitPaused}
+            onPoke={() => setBitTipIdx((i) => (i + 1) % BIT_HARDWARE_TIPS.length)}
+            title="Bit · Clic para cambiar consejo técnico"
+          />
+          <div className={`pa-bit-dock-info ${labelsVisible ? 'is-visible' : ''}`}>
+            <div className="pa-bit-dock-head">
+              <span className="pa-bit-dock-name">Bit · CPU</span>
+              {onToggleBitPaused && (
+                <button
+                  type="button"
+                  className="pa-bit-pause-btn"
+                  onClick={onToggleBitPaused}
+                  aria-label={bitPaused ? 'Reanudar animación de Bit' : 'Pausar animación de Bit'}
+                  title={bitPaused ? 'Reanudar animación' : 'Pausar animación'}
+                >
+                  {bitPaused ? <Play size={11} aria-hidden="true" /> : <Pause size={11} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+            <span className="pa-bit-dock-tip">{BIT_HARDWARE_TIPS[bitTipIdx]}</span>
+          </div>
+        </div>
 
         {/* Utility Footer (Welcome + Audio + Backup) */}
         <div className="pa-sb-footer">

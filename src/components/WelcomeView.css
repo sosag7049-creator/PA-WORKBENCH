@@ -25,11 +25,46 @@
   .pa-welcome-nav-inner {
     max-width: 1180px;
     margin-inline: auto;
-    padding: 12px 24px;
+    padding: 10px 24px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .pa-welcome-brand-cluster {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .pa-welcome-mascot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 10px 2px 6px;
+    border-radius: 9px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .pa-welcome-mascot-bubble {
+    font-family: var(--wl-mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    max-width: 280px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pa-welcome-nav-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .pa-welcome-skip {

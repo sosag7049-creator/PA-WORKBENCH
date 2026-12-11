@@ -6,16 +6,24 @@ import {
   GraduationCap,
   Laptop,
   Monitor,
+  Pause,
+  Play,
+  RotateCcw,
   User,
   WifiOff,
   Wrench,
 } from 'lucide-react';
 import { COURSE_MODULES } from '../data/stageMeta';
 import { isValidRoomCode, normalizeRoomCode } from '../utils/cloudSync';
+import { BIT_HARDWARE_TIPS, BitMascot } from './BitMascot';
 import { BrandLogo } from './BrandLogo';
+import { IntroOverlay } from './IntroOverlay';
 import './WelcomeView.css';
 
 interface WelcomeViewProps {
+  playIntro?: boolean;
+  bitPaused?: boolean;
+  onToggleBitPaused?: () => void;
   onEnterStudent: () => void;
   onEnterTeacher: () => void;
   onEnterWithClassCode: (code: string) => void;
@@ -78,12 +86,17 @@ const PREVIEW_SPECS: Record<
 };
 
 export function WelcomeView({
+  playIntro = true,
+  bitPaused = false,
+  onToggleBitPaused,
   onEnterStudent,
   onEnterTeacher,
   onEnterWithClassCode,
   onOpenStudioPreview,
   onOpenDiagnosticsPreview,
 }: WelcomeViewProps) {
+  const [introActive, setIntroActive] = useState<boolean>(playIntro);
+  const [tipIdx, setTipIdx] = useState<number>(0);
   const [previewTab, setPreviewTab] = useState<PreviewTab>('atx');
   const [classCode, setClassCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -109,12 +122,48 @@ export function WelcomeView({
 
   return (
     <div className="pa-welcome">
+      {introActive && <IntroOverlay onDone={() => setIntroActive(false)} />}
+
       <header className="pa-welcome-nav">
         <div className="pa-welcome-nav-inner">
-          <BrandLogo size={34} showText />
-          <button type="button" className="pa-welcome-skip" onClick={onEnterStudent}>
-            Ir directo al tablero <ArrowRight size={14} aria-hidden="true" />
-          </button>
+          <div className="pa-welcome-brand-cluster">
+            <BrandLogo size={34} showText />
+            <div className="pa-welcome-mascot-pill">
+              <BitMascot
+                size={46}
+                paused={bitPaused}
+                onPoke={() => setTipIdx((i) => (i + 1) % BIT_HARDWARE_TIPS.length)}
+              />
+              <span className="pa-welcome-mascot-bubble" title={BIT_HARDWARE_TIPS[tipIdx]}>
+                {BIT_HARDWARE_TIPS[tipIdx]}
+              </span>
+              {onToggleBitPaused && (
+                <button
+                  type="button"
+                  className="pa-bit-pause-btn"
+                  onClick={onToggleBitPaused}
+                  aria-label={bitPaused ? 'Reanudar animación de Bit' : 'Pausar animación de Bit'}
+                  title={bitPaused ? 'Reanudar animación' : 'Pausar animación'}
+                >
+                  {bitPaused ? <Play size={11} aria-hidden="true" /> : <Pause size={11} aria-hidden="true" />}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="pa-welcome-nav-actions">
+            <button
+              type="button"
+              className="pa-welcome-skip"
+              onClick={() => setIntroActive(true)}
+              title="Repetir animación de introducción"
+            >
+              <RotateCcw size={13} aria-hidden="true" /> Intro
+            </button>
+            <button type="button" className="pa-welcome-skip" onClick={onEnterStudent}>
+              Ir directo al tablero <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 

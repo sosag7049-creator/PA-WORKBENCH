@@ -294,6 +294,24 @@ export function App() {
   const initialHash = parseHashLocation();
   const [progress, setProgress] = useState<PersistedState>(() => loadProgress());
   const [showWelcome, setShowWelcome] = useState<boolean>(() => shouldShowInitialWelcome(progress));
+  const [bitPaused, setBitPaused] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('pa-workbench-bit-paused') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleBitPaused = useCallback(() => {
+    setBitPaused((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem('pa-workbench-bit-paused', next ? '1' : '0');
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
   const [route, setRoute] = useState<MainRoute>(initialHash.route);
@@ -1023,6 +1041,9 @@ export function App() {
   if (showWelcome) {
     return (
       <WelcomeView
+        playIntro
+        bitPaused={bitPaused}
+        onToggleBitPaused={toggleBitPaused}
         onEnterStudent={() => {
           playClick();
           setTeacherMode(false);
@@ -1083,6 +1104,7 @@ export function App() {
           teacherMode={teacherMode}
           totalPercent={totalPercent}
           muted={progress.muted}
+          bitPaused={bitPaused}
           onSelect={(id) => {
             if (id === 'studio3d') {
               setStudioPreset({ part: 'overview', flow: 'none' });
@@ -1092,6 +1114,7 @@ export function App() {
           onToggleExpanded={handleToggleSidebar}
           onCloseMobile={handleCloseMobileNav}
           onToggleMute={toggleMute}
+          onToggleBitPaused={toggleBitPaused}
           onOpenWelcome={() => {
             playClick();
             setMobileNavOpen(false);
